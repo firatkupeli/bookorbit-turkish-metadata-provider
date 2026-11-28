@@ -12,6 +12,12 @@ no book is sent to an external conversion service.
 
 ## Other material
 
+The experimental Kitapseç adapter reads the public search form and product HTML.
+Its tests use original synthetic markup matching observed selectors. Complete
+product pages, descriptions and cover artwork are not distributed. Source access
+and the fixed cover CDN's missing robots.txt policy are described in
+`docs/KITAPSEC-0.4.1.md`. No official API affiliation or content license is claimed.
+
 `tools/conformance/main.go` is an unmodified copy from
 [bookorbit/bookorbit-metadata-providers](https://github.com/bookorbit/bookorbit-metadata-providers/tree/30a5ef4aca62beb93561fac8333d0a926a77e365/conformance),
 commit `30a5ef4aca62beb93561fac8333d0a926a77e365`. Its MIT license is preserved

@@ -39,11 +39,21 @@ def validate_url(url: str, site: str = SITE) -> None:
 
 
 class SourceHttpClient:
-    def __init__(self, settings: Settings, client: httpx.AsyncClient, site=SITE, images=False):
+    def __init__(
+        self,
+        settings: Settings,
+        client: httpx.AsyncClient,
+        site=SITE,
+        images=False,
+        text_encoding="utf-8",
+        allow_missing_robots=False,
+    ):
         self.settings = settings
         self.client = client
         self.site = site
         self.images = images
+        self.text_encoding = text_encoding
+        self.allow_missing_robots = images and allow_missing_robots
         self._lock = asyncio.Lock()
         self._robots_lock = asyncio.Lock()
         self._policy: RobotFileParser | None = None
@@ -88,7 +98,7 @@ class SourceHttpClient:
                                 raise ProviderError("invalid_source_redirect")
                             url = urljoin(url, target)
                             continue
-                        if response.status_code == 404 and not robots:
+                        if response.status_code == 404:
                             raise SourceNotFound()
                         if response.status_code != 200:
                             code = (
@@ -114,7 +124,10 @@ class SourceHttpClient:
                             body.extend(chunk)
                         if self.images and not robots:
                             return bytes(body)
-                        return body.decode("utf-8", errors="replace")
+                        encoding = response.charset_encoding or self.text_encoding
+                        if encoding.lower() not in ("utf-8", "windows-1254", "iso-8859-9"):
+                            encoding = self.text_encoding
+                        return body.decode(encoding, errors="replace")
                 except httpx.TimeoutException:
                     raise ProviderError("source_timeout", 503) from None
                 except httpx.HTTPError:
@@ -127,6 +140,12 @@ class SourceHttpClient:
                 return
             try:
                 text = await self._raw(self.site + "/robots.txt", robots=True)
+            except SourceNotFound:
+                # RFC 9309 section 2.3.1.3 permits crawling when robots is absent.
+                # Opt in only for the fixed cover CDN; 403/429/5xx still stop access.
+                if not self.allow_missing_robots:
+                    raise ProviderError("source_robots_unavailable", 503) from None
+                text = "User-agent: *\nDisallow:\n"
             except ProviderError as error:
                 if error.status == 429:
                     raise

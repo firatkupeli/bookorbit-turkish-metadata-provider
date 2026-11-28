@@ -27,6 +27,12 @@ def identity_transport(*, broad_only=False, late_match=False, wrong_author=False
         calls.append(request)
         if request.url.path == "/robots.txt":
             return httpx.Response(200, text="User-agent: *\nAllow: /\n")
+        if request.url.host == "www.kitapsec.com" and request.url.path == "/Arama/index.php":
+            return httpx.Response(
+                200,
+                text='<div class="Ks_UyariDiv">Sonuç bulunamadı..</div>',
+                headers={"content-type": "text/html; charset=utf-8"},
+            )
         if request.url.host == "1000kitap.com" and request.url.path == "/ara":
             return httpx.Response(
                 200,

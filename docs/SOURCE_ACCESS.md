@@ -75,3 +75,11 @@ Bir kitapta tam ISBN eşleşmesi, boş önbellekle sayısal kimlikten yeniden
 erişim ve 275 × 385 piksel JPEG kapağın okunması doğrulandı. Bu sınırlı
 deneme kaynak kapsamı veya her baskıyı bulma garantisi değildir. Uyumsuz HTML,
 erişim engeli veya süre aşımı kullanıcıya hata/kısmi sonuç olarak bildirilir.
+
+## Kitapseç — 0.4.1 test adayı
+
+Gerçek HTML araması, Windows-1254 form/yanıt kodlaması ve ürün kapakları
+doğrulandı. ISBN tabanlı kalıcı kimlikler ve CDN robots.txt 404 davranışı
+[0.4.1 kaynak incelemesinde](KITAPSEC-0.4.1.md#erişim-yöntemi) açıklanır.
+Bu resmi API entegrasyonu değildir; otomasyon ve içerik yeniden kullanımı
+için açık izin doğrulanmış değildir. Testler özgün sentetik HTML kullanır.

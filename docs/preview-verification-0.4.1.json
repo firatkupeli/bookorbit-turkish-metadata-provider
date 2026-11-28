@@ -1,0 +1,75 @@
+{
+  "version": "0.4.1",
+  "status": "local-verified-awaiting-NAS-build-and-user-test",
+  "date": "2026-11-28",
+  "automatedTests": {
+    "passed": 207,
+    "failed": 0,
+    "warnings": [
+      "Existing Starlette/httpx TestClient deprecation"
+    ]
+  },
+  "ruff": "passed",
+  "javascriptSyntax": "passed",
+  "uvLockCheck": "passed",
+  "officialConformance": {
+    "status": "not-run",
+    "reason": "Windows Application Control blocked execution of the locally compiled Go checker; Ubuntu CI workflow retained"
+  },
+  "dockerBuild": "pending-NAS",
+  "browserFixtureTest": {
+    "passed": true,
+    "checks": [
+      "EPUB upload",
+      "Kitapsec selection and search",
+      "source label and link",
+      "source cover and actual dimensions",
+      "metadata transfer",
+      "review reads prepared EPUB",
+      "source change clears source cover without discarding edited metadata"
+    ],
+    "consoleErrors": 0,
+    "data": "Original generated EPUB, synthetic HTML and generated cover",
+    "scope": "No UI implementation changes since the browser fixture test; release version adjusted to 0.4.1"
+  },
+  "httpUploadExportRoundtrip": "passed-content-preserved",
+  "liveLocalKitapsec": {
+    "searchHTTP": 200,
+    "isbn": "9786255539007",
+    "providerId": "kitapsec:9786255539007",
+    "title": "Şehit",
+    "authors": [
+      "Kaveh Akbar"
+    ],
+    "publisher": "Holden Kitap",
+    "pages": 424,
+    "isbnSearch": "passed",
+    "turkishTitleSearch": "passed",
+    "coverHTTP": 200,
+    "cover": {
+      "width": 500,
+      "height": 725,
+      "bytes": 74974,
+      "format": "JPEG"
+    },
+    "network": "local-workstation-not-Azure"
+  },
+  "userReportedAzureProbe": {
+    "robotsHTTP": 200,
+    "searchHTTP": 200,
+    "productHTTP": 200,
+    "isbnInSearchAndProduct": true,
+    "scope": "Direct HTTP access probe before the new adapter was installed"
+  },
+  "compatibility": {
+    "providerKey": "turkish-metadata",
+    "existingProviderIds": "preserved",
+    "nasChanged": false,
+    "azureExistingContainerChanged": false,
+    "reverseProxyChanged": false
+  },
+  "physicalArmTest": "not-performed",
+  "githubPublished": false,
+  "ghcrPublished": false,
+  "packagingTarget": "Existing NAS project; one active docker-compose.yml; no Azure migration"
+}

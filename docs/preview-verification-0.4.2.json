@@ -1,0 +1,120 @@
+{
+  "version": "0.4.2",
+  "status": "NAS-user-acceptance-passed-awaiting-GitHub-CI-and-publication",
+  "date": "2026-11-28",
+  "automatedTests": {
+    "passed": 209,
+    "failed": 0,
+    "warnings": [
+      "Existing Starlette/httpx TestClient deprecation"
+    ]
+  },
+  "ruff": "passed",
+  "javascriptSyntax": "passed",
+  "uvLockCheck": "passed",
+  "sources": {
+    "search": [
+      "kitapyurdu",
+      "kitapsec"
+    ],
+    "web": [
+      "kitapyurdu",
+      "kitapsec"
+    ],
+    "legacyLookupOnly": [
+      "1000kitap"
+    ],
+    "disabledSourceSearchRequests": 0
+  },
+  "browserFixtureTest": {
+    "passed": true,
+    "checks": [
+      "EPUB upload",
+      "per-field Keep/Use and undo",
+      "manual field edit",
+      "fill original empty fields only",
+      "use all then keep an individual field",
+      "source cover and dimensions",
+      "manual cover and dimensions",
+      "source switch preserves manual field and cover",
+      "differences filter",
+      "one-action EPUB export",
+      "one-action EPUB3 export",
+      "one-action KEPUB export",
+      "source options exclude 1000Kitap",
+      "inline output report"
+    ],
+    "consoleErrors": 0,
+    "data": "Original generated EPUB, synthetic Kitapsec/reduced Kitapyurdu markup and generated covers"
+  },
+  "downloadedFileVerification": {
+    "selectiveEPUB": {
+      "keptTitle": true,
+      "selectedAuthor": true,
+      "manualPublisher": true,
+      "originalCoverBytes": true,
+      "unchangedBookResourceBytes": true,
+      "internalErrors": 0,
+      "internalWarnings": 1,
+      "warningScope": "Existing duplicate opening cover retained when the original cover was kept"
+    },
+    "sourceCoverEPUB3": {
+      "keptAuthor": true,
+      "selectedFields": true,
+      "sourceCoverBytes": true,
+      "internalErrors": 0,
+      "internalWarnings": 0,
+      "epubcheckVersion": "5.4.0",
+      "epubcheckErrors": 0,
+      "epubcheckWarnings": 0
+    },
+    "manualCoverKEPUB": {
+      "selectedFields": true,
+      "manualCoverBytes": true,
+      "kepubMarkup": true,
+      "internalErrors": 0,
+      "internalWarnings": 0,
+      "epubcheckVersion": "5.4.0",
+      "epubcheckErrors": 0,
+      "epubcheckWarnings": 0
+    }
+  },
+  "httpUploadExportRoundtrip": "passed-content-preserved",
+  "officialBookOrbitConformance": {
+    "status": "not-run",
+    "reason": "Windows Application Control blocks the compiled Go checker; Ubuntu CI retained"
+  },
+  "compatibility": {
+    "providerKey": "turkish-metadata",
+    "kitapyurduIds": "preserved",
+    "kitapsecIds": "preserved",
+    "1000kitapIds": "lookup-only",
+    "networkChanged": false,
+    "ipChanged": false,
+    "reverseProxyChanged": false,
+    "nasDeployment": "updated-to-0.4.2-user-reported"
+  },
+  "dockerBuild": "completed-on-NAS-user-reported",
+  "nasTest": {
+    "status": "passed-user-reported",
+    "source": "User reported that all NAS update tests passed",
+    "scope": "Limited user acceptance; individual device and format steps not independently enumerated"
+  },
+  "physicalKoboTest": "not-independently-confirmed-for-0.4.2",
+  "githubPublished": false,
+  "ghcrPublished": false,
+  "liveLocalPreview": {
+    "source": "kitapsec",
+    "isbn": "9786255539007",
+    "title": "Şehit",
+    "author": "Kaveh Akbar",
+    "publisher": "Holden Kitap",
+    "pages": 424,
+    "coverWidth": 500,
+    "coverHeight": 725,
+    "coverFormat": "JPEG",
+    "browserConsoleErrors": 0,
+    "scope": "Live source lookup in the local preview; not a NAS test"
+  },
+  "githubCI": "pending-upload"
+}

@@ -2,37 +2,35 @@
 
 [English](README.en.md)
 
-> **0.4.0 / erken beta yayın adayı.**
-> Manuel JPG/PNG kapak yükleme, mevcut/kaynak/yüklenen kapakların gerçek
-> ölçüleri ve web arayüzünde kaynak seçimi eklendi. 1000Kitap deneysel kaynaktır.
-> BookOrbit aynı sağlayıcı adresinden Kitapyurdu ve 1000Kitap'ı birlikte arar.
-> EPUB 3, KEPUB ve indirmeden önce karşılaştırma korunur.
-> [Kullanım ve sınırlar](docs/KUNYE_PREVIEW.md).
-> BookOrbit API'si ve sağlayıcı kimliği korunur. NAS kurulumu ve kullanıcı
-> testleri tamamlandı. Hazır 0.4.0 imajını kullanmadan önce bu sürümün
-> **Publish container** işinin başarılı ve paketin Public olduğunu doğrulayın.
+> **0.4.2 / erken beta yayın adayı.**
+> Mevcut ve önerilen bilgi/kapak için **Koru / Kullan**, **Boşları doldur**,
+> **Tümünü kullan** ve değişiklik özeti aynı ekranda. **Uygula ve indir**
+> seçilen değişikliklerle EPUB/KEPUB üretir ve aynı dosyayı kontrol ederek indirir.
+> Manuel JPG/PNG kapak, gerçek görsel ölçüleri ve isteğe bağlı EPUB 3 korunur.
+> [Kullanım ve test kapsamı](docs/COMPARE-0.4.2.md).
 
-> Önceki **0.1.2** imajı yalnız eski sağlayıcıyı içerir; Künye web arayüzü ve
-> 1000Kitap desteği için 0.4.0 gerekir. [Önceki sürüm denetimi](docs/REVIEW-AUDIT-0.1.2.md).
+BookOrbit için Python 3.12 ve FastAPI ile geliştirilmiş, MIT lisanslı bağımsız
+Türkçe metadata sağlayıcısı ve web editörü. BookOrbit veya kaynakların resmi ürünü değildir.
 
-BookOrbit için Python 3.12 ve FastAPI ile geliştirilmiş, MIT lisanslı Türkçe
-metadata sağlayıcısı. İlk kaynak **Kitapyurdu**; yeni kaynaklar ayrı adaptörlerle
-eklenebilir. 0.4.0'da **1000Kitap** da deneysel olarak desteklenir.
-BookOrbit veya metadata kaynaklarının resmi ürünü değildir.
+Yeni aramalar **Kitapyurdu** ve deneysel **Kitapseç** kaynaklarını aynı toplam
+süre bütçesiyle sorgular. Sonuçlar dönüşümlü sıralanır; bir kaynak hata verirse
+bulunan diğer kayıtlar `partial: true` ile döner. Webde tek kaynak seçimi de vardır.
+1000Kitap yeni arama ve kaynak seçiminden çıkarıldı; eski `/book/1000kitap:<id>`
+kayıtları için yalnız kayıt erişimi sürer. Mevcut `kitapyurdu:<id>` ve
+`kitapsec:<ISBN-13>` kimlikleri, `turkish-metadata` sağlayıcı anahtarı ve API adresleri korunur.
 
-BookOrbit'te `/search` iki kaynağı aynı toplam süre bütçesiyle arar; sonuçlar
-kaynaklar arasında dönüşümlü sıralanır. Tek kaynak hata verirse diğerinin
-sonuçları `partial: true` ile döner. `/book/kitapyurdu:<id>` kayıtları korunur;
-`/book/1000kitap:<id>` de desteklenir. Tek sağlayıcı adresi ve aynı Field Rules
-kullanılır. Web arayüzünde tek kaynak seçimi ayrıca çalışır.
+**Doğrulama:** 209 otomatik test, Ruff, JavaScript sözdizimi ve bağımlılık kilidi
+kontrolleri geçti. Tarayıcıdan indirilen örnek kaynak kapaklı EPUB 3 ve manuel
+kapaklı KEPUB dosyaları EPUBCheck 5.4.0 kontrolünde 0 hata / 0 uyarı aldı.
+Kullanıcı 0.4.2 NAS güncellemesini ve testlerini başarılı olarak bildirdi.
+Bu sınırlı kullanıcı kabul testidir; her kitap veya cihaz için garanti değildir.
+Fiziksel ARM64/Kobo testi bağımsız olarak doğrulanmadı.
 
-**0.4.0 doğrulaması:** 189 otomatik test, Ruff ve resmî BookOrbit uygunluk
-kontrolü geçti. Örnek EPUB 3 ve KEPUB çıktılarında EPUBCheck 5.4.0 hata veya
-uyarı bildirmedi. Kurucu NAS kurulumunu ve testlerini tamamladığını bildirdi.
-Bu, sınırlı kullanıcı kabul testidir; her kitap veya cihaz için garanti değildir.
-ARM64 fiziksel cihaz testi yapılmadı. [Doğrulama kapsamı](docs/KUNYE_PREVIEW.md),
-[makinece okunabilir kayıt](docs/preview-verification-0.4.0.json),
-[sürüm notları](CHANGELOG.md).
+Resmi BookOrbit uygunluk aracı yerelde Windows uygulama denetimince engellendi;
+GitHub CI'da çalıştırılır. **0.4.2'nin GitHub Tests ve Publish container sonuçları
+bu paket hazırlanırken henüz doğrulanmadı.** Hazır imajı kullanmadan önce yayın
+işinin başarılı ve paketin Public olduğunu kontrol edin.
+[Doğrulama kaydı](docs/preview-verification-0.4.2.json), [sürüm notları](CHANGELOG.md).
 
 ## Kaynak erişimi
 
@@ -79,7 +77,7 @@ aliasları eşleşmeyebilir; bu durumda doğrulanmış ISBN kullanın.
 Docker Engine ve Compose v2 gerekir. Genel pakette kişisel IP, ağ adı veya
 hazır erişim anahtarı bulunmaz; mevcut ağınızı `.env` içinde belirtin.
 
-### Kaynak koddan kurulum — 0.4.0
+### Kaynak koddan kurulum — 0.4.2
 
 1. Kaynak dosyalarını tek klasöre çıkarın; `Dockerfile`, `app` ve `main.py`
    aynı kökte olmalıdır.
@@ -98,13 +96,13 @@ Compose mevcut ağı kullanır; yeni ağ veya veritabanı oluşturmaz. Port 8080
 Docker ağına açılır. BookOrbit ve sağlayıcı aynı ağdan erişebilmelidir.
 Web düzenleyicisi aynı servisin `/` adresindedir.
 
-### Hazır 0.4.0 imajını kullanma
+### Hazır 0.4.2 imajını kullanma
 
-Bu yöntemi **v0.4.0 Publish container** işi başarıyla tamamlandıktan ve paket
+Bu yöntemi **v0.4.2 Publish container** işi başarıyla tamamlandıktan ve paket
 Public olduktan sonra kullanın. İmaj adresi:
 
 ```dotenv
-PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.0
+PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.2
 ```
 
 Kendi `.env` dosyanızda bu değeri ayarladıktan sonra:
@@ -169,9 +167,9 @@ ile onaylayın. İlk denemeyi toplu kütüphane üzerinde yapmayın.
 | --- | --- |
 | `BOOKORBIT_NETWORK` | Kurulumunuza göre zorunlu mevcut ağ |
 | `PROVIDER_IPV4_ADDRESS` | Yalnız macvlan örneğinde zorunlu boş sabit IP |
-| `PROVIDER_IMAGE` | Boş: yerel `bookorbit-turkish-metadata-provider:0.4.0` etiketi |
+| `PROVIDER_IMAGE` | Boş: yerel `bookorbit-turkish-metadata-provider:0.4.2` etiketi |
 | `AUTH_TOKEN` | Boş: kimlik doğrulama yok; ayarlıysa Bearer gerekir |
-| `USER_AGENT` | `BookOrbitTurkishMetadata/0.4.0`; mümkünse işletici iletişimi ekleyin |
+| `USER_AGENT` | `BookOrbitTurkishMetadata/0.4.2`; mümkünse işletici iletişimi ekleyin |
 | `SOURCE_INTERVAL_SECONDS` | 2; kaynak istekleri arasındaki en az süre |
 | `REQUEST_TIMEOUT_SECONDS` | 5; tek kaynak isteği süresi |
 | `DEADLINE_SECONDS` | 12; toplam arama bütçesi |

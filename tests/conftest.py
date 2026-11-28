@@ -25,6 +25,12 @@ def make_source_transport():
                 text='<main class="govde-arama">Gösterilecek içerik bulunamadı.</main>',
                 headers={"Content-Type": "text/html"},
             )
+        if request.url.host == "www.kitapsec.com" and request.url.path == "/Arama/index.php":
+            return httpx.Response(
+                200,
+                text='<div class="Ks_UyariDiv">Sonuç bulunamadı..</div>',
+                headers={"content-type": "text/html; charset=utf-8"},
+            )
         if params.get("route") == ["product/list"]:
             name = params.get("filter_name", [""])[0]
             fixture = (

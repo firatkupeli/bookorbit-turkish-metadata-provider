@@ -1,5 +1,8 @@
 # Künye 0.4.0 — Kullanım ve doğrulama
 
+0.4.1 test adayının Kitapseç desteği için [ayrı rehbere](KITAPSEC-0.4.1.md) bakın.
+Aşağıdaki doğrulama kaydı önceki 0.4.0 sürümüne aittir.
+
 Web arayüzünün adı **Künye — EPUB & KEPUB Atölyesi** olarak değişti.
 BookOrbit sağlayıcı anahtarı `turkish-metadata`, API uçları, kimlik doğrulaması,
 konteyner portu ve ağ yapılandırmaları korunur. Kullanıcı 0.4.0 NAS kurulumunu

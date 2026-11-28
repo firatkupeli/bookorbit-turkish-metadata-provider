@@ -1,29 +1,23 @@
 # GitHub yayını ve sonraki sürümler
 
-> **0.4.0 yayın hazırlığı:** Kaynak paketi ve NAS testleri hazırdır. GitHub'a
-> kaynaklar yüklendikten sonra Tests, v0.4.0 etiketi ve Publish container
-> sırasıyla kontrol edilir. [Yayın notları taslağı](RELEASE-NOTES-0.4.0.md).
+> **0.4.2 yayın hazırlığı:** Kullanıcı NAS güncellemesini ve testlerini başarılı
+> olarak bildirdi. Önce kaynaklar ve belgeler yüklenir, sonra GitHub Tests
+> doğrulanır. Sonraki adım v0.4.2 Pre-release ve Publish container işlemidir.
+> [Yayın notları taslağı](RELEASE-NOTES-0.4.2.md).
 
-## Önceki yayımlanmış sürüm — 0.1.2
+## Son doğrulanan yayımlanmış sürüm — 0.4.0
 
 - [Kaynak depo](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider)
-- [v0.1.2 erken beta](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/releases/tag/v0.1.2)
+- [v0.4.0 erken beta](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/releases/tag/v0.4.0)
+- [0.4.0 Tests](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46149562501): başarılı.
+- [0.4.0 Publish container](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46149877519): başarılı.
 - [Container paketi](https://github.com/users/firatkupeli/packages/container/bookorbit-turkish-metadata-provider)
-- [Başarılı yayın iş akışı](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46052947375)
 
-Herkese açık imajın `PROVIDER_IMAGE` değeri:
-
-```dotenv
-PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.1.2
-```
-
-amd64 ve arm64 imajları için oturumsuz indirme ve SHA-256 denetimi tamamlandı.
-[Doğrulama kaydı](REVIEW-AUDIT-0.1.2.md),
-[imaj indirme sonuçları](public-pull-verification-0.1.2.json).
-Hazır imaj kurulumunda `docker compose pull`, ardından
-`docker compose up -d --no-build` kullanın.
-Genel kurulum [Türkçe README](../README.md) ve [English README](../README.en.md)
-içindedir; GUI adımları [Synology rehberindedir](SYNOLOGY.md).
+Bu sonuçlar 0.4.0'a aittir. 0.4.2 kaynakları bu taslak hazırlanırken GitHub'a
+yüklenmedi; 0.4.2 CI/imaj yayını ve oturumsuz indirme ayrıca doğrulanacak.
+0.4.1 yalnız yerel/NAS adayında denendi; arada ayrı GitHub sürümü çıkarmak gerekmez.
+Genel kurulum [Türkçe](../README.md), [English](../README.en.md) ve
+[Synology rehberindedir](SYNOLOGY.md). Kişisel NAS ZIP'ini yayımlamayın.
 
 ## Kaynak paketi oluşturma
 

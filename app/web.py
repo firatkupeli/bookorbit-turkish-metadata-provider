@@ -39,7 +39,8 @@ class ExportOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
     metadata: EpubMetadata
     cover_provider_id: str | None = Field(
-        default=None, pattern=r"^(?:kitapyurdu|1000kitap):[1-9][0-9]{0,11}$"
+        default=None,
+        pattern=r"^(?:kitapyurdu:[1-9][0-9]{0,11}|kitapsec:[0-9]{13})$",
     )
     upgrade_epub3: StrictBool = False
     expected_cover_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
@@ -151,11 +152,7 @@ def install_web(app, authorize):
         book = await service.lookup(provider_id)
         if not book.cover:
             raise ProviderError("cover_not_found", 404)
-        client = (
-            request.app.state.cover_http
-            if key == "kitapyurdu"
-            else request.app.state.bin_cover_http
-        )
+        client = request.app.state.cover_clients[key]
         data = await client.get(book.cover)
         await run_in_threadpool(image_info, data)
         return data
@@ -171,7 +168,7 @@ def install_web(app, authorize):
     )
     async def web_search(
         request: Request,
-        source: str = Query("kitapyurdu", pattern="^(kitapyurdu|1000kitap|all)$"),
+        source: str = Query("kitapyurdu", pattern="^(kitapyurdu|kitapsec|all)$"),
         query: str = Query("", max_length=500),
         author: str = Query("", max_length=300),
         isbn: str = Query("", max_length=64),
@@ -283,14 +280,18 @@ def install_web(app, authorize):
                                 kepub_filename(input_name) or book.has_kepub_markup(),
                             )
                         cover_item = book.current_cover()
+                        cover_data = book.cover_data()
                         try:
-                            info = image_info(book.cover_data()) if book.cover_data() else None
+                            info = image_info(cover_data) if cover_data else None
                         except EpubError:
                             info = None
                         result = {
                             "metadata": book.metadata_dict(),
                             "cover": book.preview() if info else None,
                             "cover_info": info,
+                            "cover_sha256": hashlib.sha256(cover_data).hexdigest()
+                            if cover_data and info
+                            else None,
                             "has_cover": cover_item is not None,
                             "can_replace_cover": cover_item is None
                             or cover_item.getAttribute("media-type") in ("image/jpeg", "image/png"),

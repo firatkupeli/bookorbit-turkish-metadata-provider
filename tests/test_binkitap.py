@@ -101,23 +101,30 @@ async def test_exact_isbn_wrong_author_and_cold_lookup():
         ).matches
 
 
-def test_web_selection_keeps_bookorbit_identity_and_both_api_sources():
+def test_removed_source_keeps_saved_lookup_but_never_participates_in_search():
     transport, calls = fixture_transport()
     with TestClient(
         create_app(Settings(_env_file=None, source_interval_seconds=0), transport)
     ) as api:
+        saved = api.get("/book/1000kitap:488817")
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["providerId"] == "1000kitap:488817"
+        before = len(calls)
         result = api.get(
             "/web/search",
             params={"source": "1000kitap", "query": "Deneme", "isbn": "9786257440820"},
             headers=HEADERS,
         )
-        assert result.status_code == 200, result.text
-        assert result.json()["matches"][0]["providerId"] == "1000kitap:488817"
-        assert list(api.app.state.service.registry.sources) == ["kitapyurdu", "1000kitap"]
+        assert result.status_code == 400, result.text
+        assert list(api.app.state.service.registry.sources) == [
+            "kitapyurdu",
+            "kitapsec",
+        ]
         assert api.get("/provider/info").json()["key"] == "turkish-metadata"
         image = api.get("/web/cover/1000kitap:488817", headers=HEADERS)
-        assert image.status_code == 200
-        assert image.headers["x-image-width"] == "120"
+        assert image.status_code == 404
+        api.get("/search?query=Deneme")
+        assert not any("1000kitap.com" in url or "1k-cdn.com" in url for url in calls[before:])
         assert all("evil.example" not in url for url in calls)
 
 

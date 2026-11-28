@@ -58,7 +58,7 @@ class ProviderService:
                 else:
                     batches.append(answer.matches)
                     result.partial |= answer.partial
-            # Preserve each source's ranking and give both sources room in the
+            # Preserve each source's ranking and give all sources room in the
             # limited BookOrbit result list. Cross-source editions keep their IDs.
             seen = set()
             for row in zip_longest(*batches):

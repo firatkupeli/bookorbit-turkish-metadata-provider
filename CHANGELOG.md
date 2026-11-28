@@ -1,5 +1,35 @@
 # Sürüm notları
 
+## 0.4.2 — Koru/Kullan karşılaştırması / erken beta yayın adayı
+
+- Solda kitap ve baskı araması, sağda mevcut ve önerilen bilgiler ile kapak karşılaştırması.
+- Her alan ve kapak için Koru/Kullan; Boşları doldur, Tümünü kullan ve farklı alanlar filtresi.
+- Elle düzenleme, kapak yükleme ve piksel ölçüleri aynı ekranda korunur.
+- Sabit alt çubuk seçilen değişiklikleri gösterir. Uygula ve indir dosyayı üretir,
+  EPUB/KEPUB kontrolünü yapar ve indirir; rapor sayfada kalır.
+- 1000Kitap web kaynak listesinden ve ortak aramadan çıkarıldı. Önceden
+  kaydedilmiş `/book/1000kitap:<id>` kayıtları için yalnız lookup uyumluluğu sürer.
+- Kitapyurdu/Kitapseç kayıtları, sağlayıcı anahtarı, API portu ve NAS ayarları korunur.
+- Kullanıcı 0.4.2 NAS kurulumunu ve testlerini başarılı olarak bildirdi.
+  209 otomatik test ve örnek EPUB 3/KEPUB dosyalarının EPUBCheck doğrulaması geçti.
+  GitHub CI ve imaj yayını kaynak yüklemesinden sonra ayrıca kontrol edilir.
+
+## 0.4.1 — Kitapseç / NAS test adayı
+
+- Kitapseç web kaynak listesine ve BookOrbit'in ortak aramasına eklendi.
+- Kitapseç'in Windows-1254 HTML yanıtları ve arama formu kodlaması desteklenir.
+- Başlık, yazar, yayınevi, sayfa sayısı, ISBN, açıklama ve kaynak kapağı okunur.
+  Kaynakta doğrulanmayan tarih, dil veya çevirmen bilgileri uydurulmaz.
+- `kitapsec:<ISBN-13>` kimlikleri, boş önbellek ve yeniden başlatma sonrasında
+  tam ISBN aramasıyla çözülür. Geçersiz ISBN taşıyan ürünler sonuçlara eklenmez.
+- Diğer kaynaklar erişilemezken Kitapseç sonuçları `partial: true` ile döner.
+  Tek kaynaklı web araması diğer kaynaklara istek göndermez.
+- Kitapseç'in sabit kapak CDN'inde robots.txt 404 yanıtı yok dosya olarak
+  işlenir; açık engelleme, 403, 429, 5xx veya ağ hatası aşılmaz.
+- Sağlayıcı anahtarı `turkish-metadata`, eski kitap kimlikleri ve API portu korunur.
+  Özel NAS paketi mevcut proje, konteyner, ağ ve IP için hazırlanır; tek etkin
+  `docker-compose.yml` kullanır. Mevcut ters proxy hedefi korunur.
+
 ## 0.4.0 — Erken beta yayın adayı
 
 - Bilgisayardan veya sürükleyerek JPG/PNG kapak seçimi; görsel yeniden sıkıştırılmaz.

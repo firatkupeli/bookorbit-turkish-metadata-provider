@@ -19,6 +19,9 @@ from app.models import Book, SearchRequest, SearchResult
 from app.service import ProviderService
 from app.sources.base import SourceRegistry
 from app.sources.binkitap import BinKitapSource
+from app.sources.kitapsec import CDN as KITAPSEC_CDN
+from app.sources.kitapsec import SITE as KITAPSEC_SITE
+from app.sources.kitapsec import KitapsecSource
 from app.sources.kitapyurdu import KitapyurduSource
 from app.text import normalize_isbn, normalize_text
 from app.web import install_web
@@ -51,17 +54,28 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             bin_source = BinKitapSource(
                 SourceHttpClient(config, client, site="https://1000kitap.com"), cache
             )
-            sources = [source, bin_source]
-            app.state.service = ProviderService(config, SourceRegistry(sources), cache)
+            kitapsec_source = KitapsecSource(
+                SourceHttpClient(config, client, site=KITAPSEC_SITE, text_encoding="windows-1254"),
+                cache,
+            )
+            sources = [source, kitapsec_source]
+            # Saved BookOrbit IDs remain resolvable; new searches never call 1000Kitap.
+            app.state.service = ProviderService(
+                config, SourceRegistry(sources, lookup_only=[bin_source]), cache
+            )
             app.state.cover_http = SourceHttpClient(
                 config, client, site="https://img.kitapyurdu.com", images=True
             )
             app.state.web_services = {
                 item.key: ProviderService(config, SourceRegistry([item]), cache) for item in sources
             }
-            app.state.bin_cover_http = SourceHttpClient(
-                config, client, site="https://1k-cdn.com", images=True
+            app.state.kitapsec_cover_http = SourceHttpClient(
+                config, client, site=KITAPSEC_CDN, images=True, allow_missing_robots=True
             )
+            app.state.cover_clients = {
+                "kitapyurdu": app.state.cover_http,
+                "kitapsec": app.state.kitapsec_cover_http,
+            }
             yield
 
     app = FastAPI(

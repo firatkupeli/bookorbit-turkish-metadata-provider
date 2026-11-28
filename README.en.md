@@ -2,38 +2,34 @@
 
 [Türkçe kurulum ve Field Rules rehberi](README.md)
 
-> **0.4.0 / early beta release candidate.**
-> Upload JPG/PNG covers, compare actual image dimensions, format and size,
-> and select a web metadata source. 1000Kitap is experimental. Optional EPUB 3,
-> KEPUB and review before download remain available.
-> BookOrbit searches Kitapyurdu and 1000Kitap through the same provider address.
-> See [usage and limitations](docs/KUNYE_PREVIEW.md).
-> The BookOrbit provider identity and API remain compatible. The installer
-> completed the NAS installation and acceptance tests. Before pulling 0.4.0,
-> verify that its **Publish container** workflow succeeded and the package is Public.
+> **0.4.2 / early beta release candidate.**
+> Compare existing and proposed fields and covers with **Keep / Use** controls.
+> **Fill empty**, **Use all** and a change summary share the editor screen.
+> **Apply and download** exports and checks the selected EPUB/KEPUB in one action.
+> Manual JPG/PNG covers, actual image dimensions and optional EPUB 3 remain available.
+> See [workflow and test scope](docs/COMPARE-0.4.2.md).
 
-> The older **0.1.2** image contains the previous provider. Künye's web editor
-> and 1000Kitap support require 0.4.0. [Historical audit](docs/REVIEW-AUDIT-0.1.2.md).
+An independent MIT-licensed Python 3.12 / FastAPI metadata provider and web editor
+for BookOrbit. This is not an official product of BookOrbit or the metadata sources.
 
-An independent Python 3.12 / FastAPI external metadata provider for BookOrbit.
+New searches query **Kitapyurdu** and experimental **Kitapseç** within a shared
+deadline, interleaving ranked results. If a source fails, available matches return
+with `partial: true`. The web editor also supports single-source searches.
+1000Kitap was removed from new searches and source selection; previously saved
+`/book/1000kitap:<id>` records retain lookup-only compatibility. The provider key
+`turkish-metadata`, API routes, `kitapyurdu:<id>` and `kitapsec:<ISBN-13>` IDs remain compatible.
 
-In 0.4.0, `/search` queries Kitapyurdu and experimental 1000Kitap
-within the same deadline, interleaving their ranked results. If one source
-fails, available matches are returned with `partial: true`. Existing
-`kitapyurdu:<id>` records remain valid; `1000kitap:<id>` lookup is supported
-too. The provider key, address and Field Rules stay the same. Single-source
-selection in the web editor remains independent.
+**Validation:** 209 automated tests, Ruff, JavaScript syntax and dependency lock
+checks passed. Browser-downloaded EPUB 3 and KEPUB samples passed EPUBCheck 5.4.0
+with zero errors and warnings. The installer reported that the 0.4.2 NAS update
+and tests passed. This is limited user acceptance testing, not a guarantee for
+every book or device; physical ARM64/Kobo testing was not independently confirmed.
 
-The first source is Kitapyurdu. The source adapter interface supports adding
-other Turkish sources later.
-
-**0.4.0 validation:** 189 automated tests, Ruff and the official BookOrbit
-conformance checker passed. EPUBCheck 5.4.0 reported no errors or warnings
-for generated EPUB 3 and KEPUB samples. The installer reported completing
-NAS installation and acceptance tests. This is limited testing, not a
-guarantee for every book or device; physical ARM64 testing has not been performed.
-See [test scope](docs/KUNYE_PREVIEW.md) and
-[machine-readable results](docs/preview-verification-0.4.0.json).
+Windows Application Control blocked the official BookOrbit checker locally;
+the GitHub CI workflow runs it on Ubuntu. **The 0.4.2 GitHub Tests and Publish
+container results were not yet verified when this package was prepared.**
+Before pulling the registry image, verify successful publication and Public visibility.
+See [verification record](docs/preview-verification-0.4.2.json) and [changelog](CHANGELOG.md).
 
 ## Source access and content rights
 
@@ -47,7 +43,7 @@ covers project code, not third-party descriptions, metadata or cover art.
 See [source access review](docs/SOURCE_ACCESS.md) and
 [third-party notices](THIRD_PARTY_NOTICES.md).
 
-## Installation — 0.4.0
+## Installation — 0.4.2
 
 Docker Engine and Compose v2 are required. Network/IP fields are supplied by
 the operator; no personal network settings or credentials are included.
@@ -70,13 +66,13 @@ the operator; no personal network settings or credentials are included.
 The service exposes port 8080 to its Docker network. The web editor is at `/`
 on the same service as the BookOrbit API.
 
-### Use the 0.4.0 registry image
+### Use the 0.4.2 registry image
 
-Use this method after the **v0.4.0 Publish container** workflow has succeeded
+Use this method after the **v0.4.2 Publish container** workflow has succeeded
 and its package is Public. Set this value in your own `.env` file:
 
 ```dotenv
-PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.0
+PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.2
 ```
 
 Then run:
