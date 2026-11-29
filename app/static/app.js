@@ -49,9 +49,9 @@ function buildRows(){
     heading.append(name,buttons);
     const grid=node('div',undefined,'field-grid'),before=node('p','—','current-value');before.id='before-'+id;
     const proposed=node('div',undefined,'proposed-value'),input=node(['authors','translators','description'].includes(id)?'textarea':'input');input.id=id;input.setAttribute('aria-label',labels[id]+' · Yeni bilgi');
-    input.maxLength=id==='description'?50000:id==='title'||id==='publisher'?1000:id==='isbn'?64:id==='published_date'?32:id==='language'?50:15050;
+    input.maxLength=id==='description'?50000:id==='title'||id==='publisher'?1000:id==='isbn'||id==='published_date'?64:id==='language'?50:15050;
     if(input.tagName==='TEXTAREA')input.rows=id==='description'?6:2;else input.type='text';
-    input.placeholder=arrayField(id)?'Her satıra bir kişi':id==='published_date'?'YYYY-AA-GG':id==='language'?'tr veya tr-TR':'Elle düzenleyebilirsin';
+    input.placeholder=arrayField(id)?'Her satıra bir kişi':id==='published_date'?'YYYY-AA-GG veya ISO 8601 tarih/saat':id==='language'?'tr veya tr-TR':'Elle düzenleyebilirsin';
     input.addEventListener('input',()=>{choices[id].manual=true;choices[id].use=true;invalidate();});
     const note=node('p','Bir baskı seç veya bilgiyi elle düzenle.','field-note');note.id='note-'+id;proposed.append(input,note);grid.append(before,proposed);row.append(heading,grid);$('comparison-fields').append(row);
   }

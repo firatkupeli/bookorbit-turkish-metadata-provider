@@ -38,7 +38,7 @@ class EpubMetadata(BaseModel):
     translators: list[str] = Field(default_factory=list, max_length=50)
     language: str = Field(default="", max_length=50)
     publisher: str = Field(default="", max_length=1000)
-    published_date: str = Field(default="", max_length=32)
+    published_date: str = Field(default="", max_length=64)
     description: str = Field(default="", max_length=50000)
     isbn: str = Field(default="", max_length=64)
 
@@ -73,10 +73,26 @@ class EpubMetadata(BaseModel):
     @field_validator("published_date")
     @classmethod
     def valid_date(cls, value):
-        if value:
-            if not re.fullmatch(r"\d{4}(?:-\d{2}(?:-\d{2})?)?", value):
-                raise ValueError("Tarih YYYY, YYYY-MM veya YYYY-MM-DD olmalı.")
-            datetime.fromisoformat(value + {4: "-01-01", 7: "-01", 10: ""}[len(value)])
+        if not value:
+            return value
+        if re.fullmatch(r"[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?", value):
+            parsed = value + {4: "-01-01", 7: "-01", 10: ""}[len(value)]
+        elif re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}"
+            r"(?::[0-9]{2}(?:\.[0-9]+)?)?"
+            r"(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?",
+            value,
+        ):
+            parsed = value
+        else:
+            raise ValueError(
+                "YYYY, YYYY-MM, YYYY-MM-DD veya ISO 8601 tarih/saat biçimini kullanın."
+            )
+        try:
+            datetime.fromisoformat(parsed)
+        except ValueError:
+            raise ValueError("Takvimde geçerli bir tarih ve saat girin.") from None
+        # Keep the original precision and timezone when the user chooses Koru.
         return value
 
     @field_validator("*", mode="after")

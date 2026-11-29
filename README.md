@@ -2,12 +2,12 @@
 
 [English](README.en.md)
 
-> **0.4.2 / erken beta yayın adayı.**
-> Mevcut ve önerilen bilgi/kapak için **Koru / Kullan**, **Boşları doldur**,
-> **Tümünü kullan** ve değişiklik özeti aynı ekranda. **Uygula ve indir**
-> seçilen değişikliklerle EPUB/KEPUB üretir ve aynı dosyayı kontrol ederek indirir.
-> Manuel JPG/PNG kapak, gerçek görsel ölçüleri ve isteğe bağlı EPUB 3 korunur.
-> [Kullanım ve test kapsamı](docs/COMPARE-0.4.2.md).
+> **0.4.3 / erken beta yayın adayı.**
+> Saat ve saat dilimi içeren geçerli EPUB yayın tarihleri korunur.
+> Metadata hataları ilgili alanı ve düzeltme nedenini gösterir.
+> Koru/Kullan, manuel kapak, EPUB 3 ve KEPUB iş akışı sürer.
+> [Düzeltme ve test planı](docs/METADATA-0.4.3.md).
+> NAS testleri kullanıcı tarafından başarılı bildirildi; GitHub/GHCR yayını bekleniyor.
 
 BookOrbit için Python 3.12 ve FastAPI ile geliştirilmiş, MIT lisanslı bağımsız
 Türkçe metadata sağlayıcısı ve web editörü. BookOrbit veya kaynakların resmi ürünü değildir.
@@ -19,18 +19,19 @@ bulunan diğer kayıtlar `partial: true` ile döner. Webde tek kaynak seçimi de
 kayıtları için yalnız kayıt erişimi sürer. Mevcut `kitapyurdu:<id>` ve
 `kitapsec:<ISBN-13>` kimlikleri, `turkish-metadata` sağlayıcı anahtarı ve API adresleri korunur.
 
-**Doğrulama:** 209 otomatik test, Ruff, JavaScript sözdizimi ve bağımlılık kilidi
-kontrolleri geçti. Tarayıcıdan indirilen örnek kaynak kapaklı EPUB 3 ve manuel
-kapaklı KEPUB dosyaları EPUBCheck 5.4.0 kontrolünde 0 hata / 0 uyarı aldı.
-Kullanıcı 0.4.2 NAS güncellemesini ve testlerini başarılı olarak bildirdi.
-Bu sınırlı kullanıcı kabul testidir; her kitap veya cihaz için garanti değildir.
-Fiziksel ARM64/Kobo testi bağımsız olarak doğrulanmadı.
-
+**Doğrulama:** 239 otomatik test, Ruff, JavaScript sözdizimi ve bağımlılık kilidi
+kontrolleri geçti. Yeni testler geçerli tarih/saatin aynen korunmasını, yanlış
+takvim değerlerinin reddini ve alan bazlı hata mesajlarını kapsar.
+Kullanıcı 0.4.3 NAS güncellemesini ve testlerini başarılı bildirdi. Bu sınırlı
+kullanıcı kabulüdür; fiziksel cihaz ve tek tek biçim adımları bağımsız doğrulanmadı.
+GitHub CI/imaj yayını bu paket hazırlanırken henüz bekleniyor.
+Sentetik kapak sayfalı EPUB ve KEPUB örnekleri EPUBCheck 5.4.0'da
+0 hata / 0 uyarı aldı. Kapak sayfasız bir KEPUB denemesindeki ayrı
+yardımcı sayfa başlığı bulgusu [test kaydında](docs/METADATA-0.4.3.md) açıklanır.
+Bu çalışma bilgisayarında Docker Engine yoktur; yerel Docker çalışma testi yapılmadı.
 Resmi BookOrbit uygunluk aracı yerelde Windows uygulama denetimince engellendi;
-GitHub CI'da çalıştırılır. **0.4.2'nin GitHub Tests ve Publish container sonuçları
-bu paket hazırlanırken henüz doğrulanmadı.** Hazır imajı kullanmadan önce yayın
-işinin başarılı ve paketin Public olduğunu kontrol edin.
-[Doğrulama kaydı](docs/preview-verification-0.4.2.json), [sürüm notları](CHANGELOG.md).
+Ubuntu CI iş akışı korunur. Önceki 0.4.2 sonuçları yeni sürümün testi yerine geçmez.
+[Doğrulama kaydı](docs/preview-verification-0.4.3.json), [sürüm notları](CHANGELOG.md).
 
 ## Kaynak erişimi
 
@@ -77,7 +78,7 @@ aliasları eşleşmeyebilir; bu durumda doğrulanmış ISBN kullanın.
 Docker Engine ve Compose v2 gerekir. Genel pakette kişisel IP, ağ adı veya
 hazır erişim anahtarı bulunmaz; mevcut ağınızı `.env` içinde belirtin.
 
-### Kaynak koddan kurulum — 0.4.2
+### Kaynak koddan kurulum — 0.4.3
 
 1. Kaynak dosyalarını tek klasöre çıkarın; `Dockerfile`, `app` ve `main.py`
    aynı kökte olmalıdır.
@@ -96,13 +97,13 @@ Compose mevcut ağı kullanır; yeni ağ veya veritabanı oluşturmaz. Port 8080
 Docker ağına açılır. BookOrbit ve sağlayıcı aynı ağdan erişebilmelidir.
 Web düzenleyicisi aynı servisin `/` adresindedir.
 
-### Hazır 0.4.2 imajını kullanma
+### Hazır 0.4.3 imajını kullanma
 
-Bu yöntemi **v0.4.2 Publish container** işi başarıyla tamamlandıktan ve paket
+Bu yöntemi **v0.4.3 Publish container** işi başarıyla tamamlandıktan ve paket
 Public olduktan sonra kullanın. İmaj adresi:
 
 ```dotenv
-PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.2
+PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.3
 ```
 
 Kendi `.env` dosyanızda bu değeri ayarladıktan sonra:
@@ -167,9 +168,9 @@ ile onaylayın. İlk denemeyi toplu kütüphane üzerinde yapmayın.
 | --- | --- |
 | `BOOKORBIT_NETWORK` | Kurulumunuza göre zorunlu mevcut ağ |
 | `PROVIDER_IPV4_ADDRESS` | Yalnız macvlan örneğinde zorunlu boş sabit IP |
-| `PROVIDER_IMAGE` | Boş: yerel `bookorbit-turkish-metadata-provider:0.4.2` etiketi |
+| `PROVIDER_IMAGE` | Boş: yerel `bookorbit-turkish-metadata-provider:0.4.3` etiketi |
 | `AUTH_TOKEN` | Boş: kimlik doğrulama yok; ayarlıysa Bearer gerekir |
-| `USER_AGENT` | `BookOrbitTurkishMetadata/0.4.2`; mümkünse işletici iletişimi ekleyin |
+| `USER_AGENT` | `BookOrbitTurkishMetadata/0.4.3`; mümkünse işletici iletişimi ekleyin |
 | `SOURCE_INTERVAL_SECONDS` | 2; kaynak istekleri arasındaki en az süre |
 | `REQUEST_TIMEOUT_SECONDS` | 5; tek kaynak isteği süresi |
 | `DEADLINE_SECONDS` | 12; toplam arama bütçesi |

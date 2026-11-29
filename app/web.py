@@ -35,6 +35,51 @@ STATIC = Path(__file__).parent / "static"
 MAX_OPTIONS = 256 * 1024
 
 
+def export_validation_message(error):
+    labels = {
+        "title": "Kitap adı",
+        "authors": "Yazarlar",
+        "translators": "Çevirmenler",
+        "publisher": "Yayınevi",
+        "isbn": "ISBN",
+        "published_date": "Yayın tarihi",
+        "language": "Dil kodu",
+        "description": "Açıklama",
+        "cover_provider_id": "Kapak kaynağı",
+        "expected_cover_sha256": "Kapak doğrulaması",
+        "upgrade_epub3": "EPUB 3 seçimi",
+    }
+    problems = []
+    for issue in error.errors(include_input=False, include_url=False):
+        location = issue["loc"]
+        field = location[1] if len(location) > 1 and location[0] == "metadata" else None
+        field = field or (location[0] if location else None)
+        label = labels.get(field, "Düzenleme bilgileri")
+        kind, context = issue["type"], issue.get("ctx", {})
+        if kind == "value_error":
+            reason = issue["msg"].removeprefix("Value error, ")
+        elif kind == "string_too_long":
+            reason = f"En fazla {context['max_length']} karakter girin."
+        elif kind == "too_long":
+            reason = f"En fazla {context['max_length']} öğe girin."
+        elif kind in ("missing", "string_too_short"):
+            reason = "Bu alan boş bırakılamaz."
+        elif kind == "list_type":
+            reason = "Her kişi adını ayrı satıra yazın."
+        elif kind == "string_type":
+            reason = "Metin olarak girin."
+        elif kind == "bool_type":
+            reason = "Seçimi yeniden yapın."
+        elif kind == "string_pattern_mismatch" and field == "cover_provider_id":
+            reason = "Baskıyı yeniden seçin."
+        elif kind == "string_pattern_mismatch" and field == "expected_cover_sha256":
+            reason = "Kapağı yeniden seçin."
+        else:
+            reason = "Sayfayı yenileyip bilgileri yeniden kontrol edin."
+        problems.append(f"{label}: {reason}")
+    return "Metadata geçersiz. " + " ".join(dict.fromkeys(problems))
+
+
 class ExportOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
     metadata: EpubMetadata
@@ -306,10 +351,8 @@ def install_web(app, authorize):
                         return result
 
                 result = await run_in_threadpool(work)
-            except ValidationError:
-                raise EpubError(
-                    "Metadata geçersiz. Başlığı, ISBN, tarih ve dil kodunu kontrol edin."
-                ) from None
+            except ValidationError as error:
+                raise EpubError(export_validation_message(error)) from None
             except (
                 zipfile.BadZipFile,
                 zipfile.LargeZipFile,

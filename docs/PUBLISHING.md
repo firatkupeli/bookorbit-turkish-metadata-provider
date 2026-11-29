@@ -1,23 +1,21 @@
 # GitHub yayını ve sonraki sürümler
 
-> **0.4.2 yayın hazırlığı:** Kullanıcı NAS güncellemesini ve testlerini başarılı
-> olarak bildirdi. Önce kaynaklar ve belgeler yüklenir, sonra GitHub Tests
-> doğrulanır. Sonraki adım v0.4.2 Pre-release ve Publish container işlemidir.
-> [Yayın notları taslağı](RELEASE-NOTES-0.4.2.md).
+> **0.4.3 yayın hazırlığı:** Kullanıcı NAS güncellemesini ve testlerini başarılı
+> bildirdi. Temiz genel dosyalar yüklenip GitHub Tests doğrulanır. Sonra
+> v0.4.3 Pre-release ve Publish container işlemi yapılır. Oturumsuz indirme
+> doğrulandıktan sonra Azure güncellenir.
+> [Sürüm notları taslağı](RELEASE-NOTES-0.4.3.md).
 
-## Son doğrulanan yayımlanmış sürüm — 0.4.0
+## Son doğrulanan yayımlanmış sürüm — 0.4.2
 
-- [Kaynak depo](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider)
-- [v0.4.0 erken beta](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/releases/tag/v0.4.0)
-- [0.4.0 Tests](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46149562501): başarılı.
-- [0.4.0 Publish container](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46149877519): başarılı.
-- [Container paketi](https://github.com/users/firatkupeli/packages/container/bookorbit-turkish-metadata-provider)
+- [v0.4.2 Pre-release](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/releases/tag/v0.4.2)
+- [0.4.2 Tests](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46180702541): başarılı.
+- [0.4.2 Publish container](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46181047197): başarılı.
 
-Bu sonuçlar 0.4.0'a aittir. 0.4.2 kaynakları bu taslak hazırlanırken GitHub'a
-yüklenmedi; 0.4.2 CI/imaj yayını ve oturumsuz indirme ayrıca doğrulanacak.
-0.4.1 yalnız yerel/NAS adayında denendi; arada ayrı GitHub sürümü çıkarmak gerekmez.
+Bu kayıt 29 Kasım 2026'da gözlenen GitHub durumudur. 0.4.3 CI/imaj yayını
+bu paket hazırlanırken henüz yapılmadı; 0.4.2 sonuçları yeni sürümün yerine geçmez.
 Genel kurulum [Türkçe](../README.md), [English](../README.en.md) ve
-[Synology rehberindedir](SYNOLOGY.md). Kişisel NAS ZIP'ini yayımlamayın.
+[Synology rehberindedir](SYNOLOGY.md). Kişisel NAS ZIP'i GitHub'a yüklenmez.
 
 ## Kaynak paketi oluşturma
 

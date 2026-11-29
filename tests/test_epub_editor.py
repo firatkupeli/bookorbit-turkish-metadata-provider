@@ -351,10 +351,97 @@ def test_invalid_origins_are_rejected(client, origin):
     )
 
 
-@pytest.mark.parametrize("date", ["2026-02-30", "2026-13", "2026/01/01"])
+@pytest.mark.parametrize(
+    "date",
+    [
+        "2026-02-30",
+        "2026-13",
+        "2026/01/01",
+        "2026-02-30T00:00:00Z",
+        "2026-01-01T25:00:00Z",
+        "2026-01-01T00:00:00+05:90",
+        "2026-01-01T00:00:00+24:00",
+    ],
+)
 def test_invalid_dates_rejected(date):
     with pytest.raises(ValueError):
         EpubMetadata(title="Kitap", published_date=date)
+
+
+@pytest.mark.parametrize("version", ["2.0", "3.0"])
+@pytest.mark.parametrize(
+    "date",
+    [
+        "2020",
+        "2020-01",
+        "2020-01-01T00:00:00Z",
+        "2020-01-01T00:00:00+00:00",
+        "2020-01-01T12:30:45+03:00",
+        "2020-01-01T12:30:45-05:30",
+        "2020-01-01T12:30:45.123456789+03:00",
+        "2020-01-01T12:30Z",
+        "2020-01-01T12:30:45",
+    ],
+)
+def test_web_export_preserves_kept_publication_date(client, version, date):
+    api, _ = client
+    entries = contents(make_epub(version))
+    entries["OEBPS/content.opf"] = entries["OEBPS/content.opf"].replace(
+        b"<dc:date>2020-01-01</dc:date>", f"<dc:date>{date}</dc:date>".encode()
+    )
+    original = repack(entries)
+    response = api.post("/web/epub/read", files={"file": ("book.epub", original)}, headers=HEADERS)
+    assert response.status_code == 200
+    metadata = response.json()["metadata"]
+    metadata["publisher"] = "Yeni Yayınevi"
+    response = api.post(
+        "/web/epub/export",
+        files={"file": ("book.epub", original)},
+        data={"options": json.dumps({"metadata": metadata})},
+        headers=HEADERS,
+    )
+    assert response.status_code == 200
+    with EpubDocument(response.content) as book:
+        assert book.metadata_dict()["published_date"] == date
+        assert book.metadata_dict()["publisher"] == "Yeni Yayınevi"
+    after = contents(response.content)
+    assert all(after[name] == data for name, data in entries.items() if name != "OEBPS/content.opf")
+
+
+@pytest.mark.parametrize(
+    ("updates", "messages"),
+    [
+        ({"isbn": "9786255539008"}, ["ISBN:", "kontrol basamağı"]),
+        ({"published_date": "2026/01/01"}, ["Yayın tarihi:", "ISO 8601"]),
+        ({"published_date": "2026-02-30"}, ["Yayın tarihi:", "Takvimde geçerli"]),
+        ({"language": "tr_TR"}, ["Dil kodu:", "tr veya tr-TR"]),
+        ({"title": " "}, ["Kitap adı:", "boş bırakılamaz"]),
+        ({"description": "x" * 50001}, ["Açıklama:", "50000 karakter"]),
+        ({"authors": ["x" * 301]}, ["Yazarlar:", "1–300 karakter"]),
+        (
+            {"isbn": "bad-isbn", "language": "tr_TR"},
+            ["ISBN:", "Dil kodu:"],
+        ),
+    ],
+)
+def test_web_export_reports_specific_invalid_metadata_fields(client, updates, messages):
+    api, _ = client
+    original = make_epub()
+    with EpubDocument(original) as book:
+        metadata = book.metadata_dict()
+    metadata.update(updates)
+    response = api.post(
+        "/web/epub/export",
+        files={"file": ("book.epub", original)},
+        data={"options": json.dumps({"metadata": metadata})},
+        headers=HEADERS,
+    )
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"] == "invalid_epub"
+    assert all(message in body["message"] for message in messages)
+    assert "bad-isbn" not in body["message"]
+    assert "Value error," not in body["message"]
 
 
 def test_invalid_xml_and_control_characters_are_user_errors(client):

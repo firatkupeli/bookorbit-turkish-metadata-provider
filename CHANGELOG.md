@@ -1,5 +1,16 @@
 # Sürüm notları
 
+## 0.4.3 — Metadata tarih uyumluluğu / erken beta yayın adayı
+
+- EPUB yayın tarihi saat, kesirli saniye ve saat dilimi içerdiğinde dışa aktarma
+  artık reddedilmez. Koru seçilen tarihin özgün metni ve hassasiyeti korunur.
+- Metadata doğrulama mesajları başlık, ISBN, tarih, dil, kişi adları veya açıklama
+  gibi ilgili alanı ve düzeltme nedenini belirtir; girilen değeri mesaja dökmez.
+- Hatalı takvim/saat, ISBN ve XML karakterleri için doğrulama sürer.
+- Tarih alanı ISO tarih/saat için 64 karaktere çıkarıldı.
+- 239 otomatik test geçti. Kullanıcı NAS testlerini başarılı bildirdi.
+  GitHub CI ve imaj yayını bu paket hazırlanırken bekleniyor.
+
 ## 0.4.2 — Koru/Kullan karşılaştırması / erken beta yayın adayı
 
 - Solda kitap ve baskı araması, sağda mevcut ve önerilen bilgiler ile kapak karşılaştırması.

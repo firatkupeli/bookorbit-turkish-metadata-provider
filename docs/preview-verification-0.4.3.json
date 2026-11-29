@@ -1,0 +1,95 @@
+{
+  "version": "0.4.3",
+  "date": "2026-11-29",
+  "status": "NAS-user-acceptance-passed-awaiting-GitHub-CI-and-publication",
+  "baseVersion": "0.4.2",
+  "reportedBookRootCause": "not-confirmed",
+  "confirmedReproduction": {
+    "date": "2020-01-01T00:00:00Z",
+    "beforeRead": 200,
+    "beforeExport": 422,
+    "fix": "preserve-valid-ISO-publication-timestamps"
+  },
+  "automatedTests": {
+    "passed": 239,
+    "failed": 0,
+    "warnings": [
+      "Existing Starlette/httpx TestClient deprecation"
+    ]
+  },
+  "sources": {
+    "search": [
+      "kitapyurdu",
+      "kitapsec"
+    ],
+    "legacyLookupOnly": [
+      "1000kitap"
+    ]
+  },
+  "nasTest": {
+    "status": "passed-user-reported",
+    "date": "2026-11-29",
+    "source": "User reported all NAS tests passed",
+    "scope": "Limited user acceptance; individual format/device steps not independently enumerated"
+  },
+  "githubCI": "pending-upload",
+  "ghcrPublished": false,
+  "azureUpdated": false,
+  "physicalKoboTest": "not-independently-confirmed-for-0.4.3",
+  "compatibility": {
+    "providerKey": "turkish-metadata",
+    "providerIds": "preserved",
+    "nasDeployment": "updated-to-0.4.3-user-reported"
+  },
+  "ruff": "passed",
+  "javascriptSyntax": "passed",
+  "uvLockCheck": "passed",
+  "publicInputs": "passed",
+  "httpTest": {
+    "healthVersion": "0.4.3",
+    "providerKey": "turkish-metadata",
+    "timestampPreserved": true,
+    "unchangedBookResources": true,
+    "fieldSpecificError": true,
+    "sameOriginGuard": "preserved",
+    "internalErrors": 0,
+    "internalWarnings": 0,
+    "existingSmokeTest": "passed"
+  },
+  "kepubIntegration": "real-WASM-conversion-and-existing-KEPUB-detection-passed",
+  "additionalKnownFinding": {
+    "case": "EPUB with cover-image but no cover page",
+    "epubcheckError": "Empty title in the upstream converter's dummy title page",
+    "scope": "Unchanged converter behavior; separate from metadata timestamp fix",
+    "status": "recorded-not-fixed-in-0.4.3"
+  },
+  "epubcheck": {
+    "version": "5.4.0",
+    "artifacts": [
+      {
+        "file": "kunye-0.4.3-tarih-denemesi.epub",
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "42b7f340844391853c17770ca6e774edb45e7eb4919949291071996ec60126a1"
+      },
+      {
+        "file": "tarih-denemesi-duzenlenmis.epub",
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "08d93bd92f4b997cfd508eced8ae5f38217bbc7ca174683c9b1cfdbe29689b9c"
+      },
+      {
+        "file": "tarih-denemesi-duzenlenmis.kepub.epub",
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "b5e5d00fefd06cf1d04f5760523dd0db75ef39b6d75e683d49ab63cecf8da18e"
+      }
+    ],
+    "scope": "Original generated samples, not the reported Reddit book"
+  },
+  "dockerBuild": "completed-on-NAS-user-reported",
+  "officialBookOrbitConformance": {
+    "status": "not-run-locally",
+    "reason": "Windows Application Control blocks the Go checker; Ubuntu CI retained"
+  }
+}
