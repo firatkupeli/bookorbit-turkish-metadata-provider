@@ -1674,3 +1674,10 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 ```
+
+## qrcode 8.2
+
+Pairing QR codes use the pinned Python qrcode package, distributed under the BSD
+license. Its installed distribution includes its license. No BookDrop application
+code is copied; the pairing workflow was studied as a design reference.
+[Upstream qrcode](https://pypi.org/project/qrcode/8.2/).

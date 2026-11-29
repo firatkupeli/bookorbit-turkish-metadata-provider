@@ -1,36 +1,42 @@
 'use strict';
 const $ = id => document.getElementById(id);
+let rawDate='',delivery={reader:false,mail:false,mail_codes:false,mail_preview:false,loaded:false};
 const fields = ['title','authors','translators','publisher','isbn','published_date','language','description'];
 const labels = {title:'Kitap adı',authors:'Yazarlar',translators:'Çevirmenler',publisher:'Yayınevi',isbn:'ISBN',published_date:'Yayın tarihi',language:'Dil',description:'Açıklama'};
 const sourceNames = {kitapyurdu:'Kitapyurdu',kitapsec:'Kitapseç',all:'Tüm kaynaklar'};
+let codeJob=null,codeRequest=null,codeTimer=null,resendUntil=0;
 let file=null, current=null, selected=null, busy=false, prepared=null, differenceOnly=false;
 let coverUrl=null, coverId=null, coverHash=null, coverInfo=null, coverLoading=false, loadNumber=0;
 let manualCover=null, manualUrl=null, manualInfo=null, manualHash=null, coverCandidate='source', coverUsed=false;
 const choices=Object.fromEntries(fields.map(id=>[id,{use:false,manual:false,offered:false}]));
 const errors={unauthorized:'Erişim anahtarı gerekli veya yanlış. Bağlantı ayarını kontrol et.',provider_busy:'Başka bir arama sürüyor. Biraz sonra tekrar dene.',editor_busy:'Başka bir kitap işleniyor. Biraz sonra tekrar dene.',provider_rate_limited:'İstek sınırına ulaşıldı. Biraz sonra tekrar dene.',source_rate_limited:'Kaynak istekleri geçici olarak sınırladı.',invalid_isbn:'ISBN kontrol basamağı geçersiz.',upload_too_large:'EPUB en fazla 25 MiB olabilir.',source_robots_disallowed:'Kaynak otomatik erişime izin vermiyor.',source_robots_unavailable:'Kaynağın erişim kuralları şu anda doğrulanamıyor.',source_access_refused:'Kaynak erişimi reddetti. Diğer kaynağı veya elle düzenlemeyi kullanabilirsin.',source_network_error:'Kaynağa bağlanılamadı.',source_timeout:'Kaynak yanıtı zaman aşımına uğradı.',search_deadline_exceeded:'Arama zaman aşımına uğradı. Biraz sonra tekrar dene.',source_search_markup_changed:'Kaynağın arama yapısı okunamadı. Diğer kaynağı deneyebilirsin.',source_book_markup_changed:'Kaynak kitap bilgisi okunamadı.',book_not_found:'Kitap kaydı bulunamadı.',query_author_or_isbn_required:'ISBN, kitap adı veya yazar gir.',same_origin_required:'Bu işlemi Künye’nin kendi sayfasından yap.'};
 
+Object.assign(errors,{"reader_storage_full":"Geçici dosya alanı dolu. Biraz sonra yeniden dene.","reader_expired": "Kod bulunamadı veya süresi doldu. Kobo’da yeni kod oluştur.", "reader_has_book": "Bu oturumda bir kitap zaten hazır. Kobo’da Yeni kod oluştur düğmesini kullan.", "reader_capacity": "Geçici aktarım alanı dolu. Biraz sonra yeniden dene.", "reader_disabled": "Kobo aktarımı sunucuda kapalı.", "delivery_rate_limited": "Gönderim sınırına ulaşıldı. Biraz sonra yeniden dene.", "mail_not_configured": "E-posta ayarları eksik veya gönderim kapalı.", "mail_unauthorized": "Gönderim anahtarı yanlış. Gmail şifreni bu alana yazma.", "mail_recipient_not_allowed": "Bu alıcı sunucunun izin verdiği adresler arasında değil.", "mail_busy": "Başka bir e-posta gönderiliyor. Biraz sonra yeniden dene.", "mail_auth_failed": "Gmail kimlik doğrulaması başarısız. Sunucu sahibi uygulama şifresini kontrol etmeli.", "mail_recipient_refused": "Posta sunucusu alıcıyı kabul etmedi.", "mail_delivery_unknown": "Gönderim sonucu doğrulanamadı. Tekrar göndermeden önce gelen kutunu kontrol et."});
+
+Object.assign(errors,{"mail_code_disabled": "Kodla gönderim bu sunucuda kapalı veya posta ayarları eksik.", "mail_code_expired": "Kodun süresi doldu. Bu dosya için yeni kod al.", "mail_code_invalid": "Kod hatalı. E-postandaki 6 haneli kodu kontrol et.", "mail_code_attempts": "Yanlış deneme sınırına ulaşıldı. Yeni kod al.", "mail_code_used": "Bu kod zaten kullanıldı. Başka kitap için yeni kod al.", "mail_code_binding_changed": "Adres veya gönderim bilgisi değişti. Yeni kod al.", "mail_code_file_changed": "Kitabın dosyası değişti. Bu dosya için yeni kod al.", "mail_code_unavailable": "Bu kod kullanılamıyor. Yeni kod al.", "mail_code_capacity": "Kod oturumları dolu. Biraz sonra yeniden dene."});
+
 function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
 function status(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error);}
 function arrayField(id){return id==='authors'||id==='translators';}
-function inputValue(id){return arrayField(id)?$(id).value.split('\n').map(v=>v.trim()).filter(Boolean):$(id).value.trim();}
+function inputValue(id){if(id==='published_date'&&!choices[id].manual)return rawDate;return arrayField(id)?$(id).value.split('\n').map(v=>v.trim()).filter(Boolean):$(id).value.trim();}
 function original(id){return current?.metadata[id]??(arrayField(id)?[]:'');}
 function same(a,b){return JSON.stringify(a??'')===JSON.stringify(b??'');}
 function nonempty(value){return Array.isArray(value)?value.length>0:Boolean(value?.trim());}
 function display(value){return (Array.isArray(value)?value.join('\n'):value)||'—';}
-function setInput(id,value){$(id).value=Array.isArray(value)?value.join('\n'):(value||'');}
+function setInput(id,value){if(id==='published_date'){rawDate=value||'';$(id).value=KunyeDates.short(rawDate);return;}$(id).value=Array.isArray(value)?value.join('\n'):(value||'');}
 function metadata(){return Object.fromEntries(fields.map(id=>[id,choices[id].use?inputValue(id):original(id)]));}
 function imageLabel(info){return info?`${info.width} × ${info.height} px · ${info.format==='JPEG'?'JPG':info.format} · ${info.bytes>=1000000?(info.bytes/1000000).toFixed(2)+' MB':Math.max(1,Math.round(info.bytes/1000))+' KB'}`:'Ölçü bilgisi yok';}
 function chosenCover(){return coverCandidate==='manual'?{url:manualUrl,info:manualInfo,hash:manualHash,ready:Boolean(manualCover)}:{url:coverUrl,info:coverInfo,hash:coverHash,ready:Boolean(coverId)};}
 function coverChanged(){return coverUsed&&chosenCover().ready&&(!current?.cover_sha256||current.cover_sha256!==chosenCover().hash);}
 function exportOptions(){return {metadata:metadata(),preserve_published_date:!choices.published_date.use,cover_provider_id:coverUsed&&coverCandidate==='source'?coverId:null,expected_cover_sha256:coverUsed?chosenCover().hash:null,upgrade_epub3:$('upgrade-epub3').checked};}
 function fingerprint(){return JSON.stringify({options:exportOptions(),format:$('output-format').value});}
-function invalidate(){prepared=null;$('output-report').hidden=true;renderState();}
+function invalidate(){prepared=null;mailRequest=null;clearCodeJob('Kitap veya seçimler değişti. Bu dosya için yeni kod al.');$('output-report').hidden=true;renderState();}
 
 async function api(path,options={}){
   const headers=new Headers(options.headers||{});headers.set('X-BookOrbit-Web','1');
   const token=$('token').value.trim().replace(/^Bearer\s+/i,'');if(token)headers.set('Authorization','Bearer '+token);
   const response=await fetch(path,{...options,headers,credentials:'omit',cache:'no-store'});
-  if(!response.ok){let body={};try{body=await response.json();}catch{}const delay=response.headers.get('retry-after');throw new Error((body.message||errors[body.error]||'İşlem tamamlanamadı. Dosyayı ve kaynak erişimini kontrol et.')+(delay?` (${delay} saniye sonra yeniden deneyebilirsin.)`:''));}
+  if(!response.ok){let body={};try{body=await response.json();}catch{}const delay=response.headers.get('retry-after');const error=new Error((body.message||errors[body.error]||'İşlem tamamlanamadı. Dosyayı ve kaynak erişimini kontrol et.')+(delay?` (${delay} saniye sonra yeniden deneyebilirsin.)`:''));error.code=body.error;error.retryAfter=Number(delay||0);throw error;}
   return response;
 }
 async function action(message,work){
@@ -51,9 +57,19 @@ function buildRows(){
     const proposed=node('div',undefined,'proposed-value'),input=node(['authors','translators','description'].includes(id)?'textarea':'input');input.id=id;input.setAttribute('aria-label',labels[id]+' · Yeni bilgi');
     input.maxLength=id==='description'?50000:id==='title'||id==='publisher'?1000:id==='isbn'||id==='published_date'?64:id==='language'?50:15050;
     if(input.tagName==='TEXTAREA')input.rows=id==='description'?6:2;else input.type='text';
-    input.placeholder=arrayField(id)?'Her satıra bir kişi':id==='published_date'?'GG.AA.YYYY veya YYYY-AA-GG':id==='language'?'tr veya tr-TR':'Elle düzenleyebilirsin';
+    input.placeholder=arrayField(id)?'Her satıra bir kişi':id==='published_date'?'GG.AA.YYYY veya YYYY-MM-DD':id==='language'?'tr veya tr-TR':'Elle düzenleyebilirsin';
     input.addEventListener('input',()=>{choices[id].manual=true;choices[id].use=true;invalidate();});
-    const note=node('p','Bir baskı seç veya bilgiyi elle düzenle.','field-note');note.id='note-'+id;proposed.append(input,note);grid.append(before,proposed);row.append(heading,grid);$('comparison-fields').append(row);
+    const note=node('p','Bir baskı seç veya bilgiyi elle düzenle.','field-note');note.id='note-'+id;proposed.append(input,note);
+    if(id==='published_date'){
+      input.setAttribute('aria-describedby','date-example date-error');
+      const example=node('p','Örn. 27.02.2025 veya 2025-02-27 · Yalnız yıl da yazabilirsin.','date-example');example.id='date-example';
+      const pickerLabel=node('label','Takvimden seç','calendar-label'),picker=node('input');picker.type='date';picker.id='date-calendar';picker.min='0001-01-01';picker.max='9999-12-31';pickerLabel.htmlFor=picker.id;
+      picker.addEventListener('change',()=>{if(!picker.value)return;input.value=picker.value;choices[id].manual=true;choices[id].use=true;invalidate();});
+      const error=node('p','','date-error');error.id='date-error';error.setAttribute('role','status');
+      const detail=node('details',undefined,'date-details'),summary=node('summary','Özgün tarih / saat ayrıntısı'),raw=node('code');raw.id='date-raw';detail.append(summary,raw);
+      proposed.append(example,pickerLabel,picker,error,detail);
+    }
+    grid.append(before,proposed);row.append(heading,grid);$('comparison-fields').append(row);
   }
 }
 
@@ -63,17 +79,28 @@ function renderState(){
     const choice=choices[id],different=Boolean(file)&&!same(original(id),inputValue(id)),changed=Boolean(file)&&choice.use&&different;
     if(different)differences++;if(changed)changes++;
     const row=$('row-'+id);row.classList.toggle('used',changed);row.classList.toggle('different',different);row.hidden=differenceOnly&&!different;if(!row.hidden)visible++;
-    $('before-'+id).textContent=display(original(id));$('state-'+id).textContent=!file?'Bekliyor':changed?'Kullanılacak':choice.use?'Aynı bilgi':different?'Farklı':'Korunuyor';
+    $('before-'+id).textContent=display(id==='published_date'?KunyeDates.short(original(id)):original(id));$('state-'+id).textContent=!file?'Bekliyor':changed?'Kullanılacak':choice.use?'Aynı bilgi':different?'Farklı':'Korunuyor';
     $('keep-'+id).setAttribute('aria-pressed',String(!choice.use));$('use-'+id).setAttribute('aria-pressed',String(choice.use));
     $('use-'+id).disabled=!file||(!choice.offered&&!choice.manual);
     $('note-'+id).textContent=choice.manual?'Elle düzenlendi · '+(choice.use?'Kullan seçili.':'Koru seçili.'):choice.offered?(arrayField(id)?'Her satıra bir kişi · İstersen düzenleyebilirsin.':'Kaynak önerisi · İstersen düzenleyebilirsin.'):selected?'Kaynakta bu alan yok. Elle düzenleyebilirsin.':'Bir baskı seç veya bilgiyi elle düzenle.';
-    if(id==='published_date')$('note-'+id).textContent+=' GG.AA.YYYY tarihleri Kullan seçildiğinde indirmede YYYY-AA-GG biçimine çevrilir.';
+    if(id==='published_date'){
+      $('date-raw').textContent=original(id)||'Özgün tarih yok.';
+      const dateError=choice.use?KunyeDates.error(inputValue(id)):'';
+      $('date-error').textContent=dateError;$(id).setAttribute('aria-invalid',String(Boolean(dateError)));
+      if(document.activeElement!==$('date-calendar'))$('date-calendar').value=KunyeDates.calendar(inputValue(id));
+      $('note-'+id).textContent+=' Koru, özgün tarih ve saat dilimini aynen saklar.';
+    }
   }
   $('difference-count').textContent=String(differences);$('no-differences').hidden=!differenceOnly||visible>0;
   $('show-differences').setAttribute('aria-pressed',String(differenceOnly));$('show-all').setAttribute('aria-pressed',String(!differenceOnly));
   $('search').disabled=!file||busy;$('restore-original').disabled=!file||busy;$('check-book').disabled=!file||busy;
   $('fill-empty').disabled=!selected||busy;$('use-all').disabled=!selected||busy||coverLoading;
-  $('download').disabled=!file||busy;
+  const invalidDate=choices.published_date.use&&Boolean(KunyeDates.error(inputValue('published_date')));
+  $('download').disabled=!file||busy||invalidDate;
+  $('send-reader').disabled=!file||busy||invalidDate||!delivery.reader||!delivery.loaded;
+  $('reader-ready').textContent=!file?'Önce bir EPUB veya KEPUB yükle.':busy?'Kitap hazırlanıyor…':invalidDate?'Yayın tarihindeki hatayı düzelt veya Koru seç.':!delivery.loaded?'Gönderim ayarları henüz alınamadı.':!delivery.reader?'Kobo aktarımı bu sunucuda kapalı.':'Göndermeye hazır · Kobo ekranındaki kodu yaz.';
+  refreshCodeControls();
+  $('send-mail').disabled=!file||busy||invalidDate||!delivery.mail;
   const cover=chosenCover();$('cover-use').disabled=!file||!cover.ready||busy;$('cover-keep').setAttribute('aria-pressed',String(!coverUsed));$('cover-use').setAttribute('aria-pressed',String(coverUsed));
   $('cover-state').textContent=coverChanged()?'Kullanılacak':coverUsed?'Aynı kapak':'Korunuyor';document.querySelector('.cover-row').classList.toggle('used',coverChanged());
   $('found-cover').hidden=coverCandidate!=='source'||!coverUrl;$('manual-cover-image').hidden=coverCandidate!=='manual'||!manualUrl;
@@ -179,23 +206,128 @@ function downloadPrepared(){
   if(!prepared||prepared.fingerprint!==fingerprint())throw new Error('Seçimler değişti. Dosyayı yeniden hazırla.');
   const url=URL.createObjectURL(prepared.blob),link=node('a');link.href=url;link.download=prepared.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+async function prepareBook(outputFormat){
+  if(!file)throw new Error('Önce bir EPUB veya KEPUB seç.');
+  if(!metadata().title.trim())throw new Error('Kitap adı boş bırakılamaz.');
+  const dateError=choices.published_date.use?KunyeDates.error(inputValue('published_date')):'';
+  if(dateError){$('published_date').focus();throw new Error(dateError);}
+  const signature=fingerprint()+'|'+outputFormat;
+  if(prepared?.signature!==signature){
+    const form=new FormData();form.append('file',file);form.append('options',JSON.stringify(exportOptions()));if(coverUsed&&coverCandidate==='manual'&&manualCover)form.append('cover',manualCover);
+    const response=await api('/web/epub/export',{method:'POST',body:form});let blob=await response.blob();
+    const match=(response.headers.get('content-disposition')||'').match(/filename\*=UTF-8''([^;]+)/i);let name=match?decodeURIComponent(match[1]):'kitap-metadata.epub';
+    if(outputFormat==='kepub'){
+      const {convertToKepub}=await import('/assets/kepub.js?v='+document.body.dataset.assetTag);blob=await convertToKepub(blob,percent=>status(`Kobo KEPUB hazırlanıyor… %${percent}`));name=name.replace(/(?:\.kepub)?\.epub$/i,'.kepub.epub');
+    }
+    status('Hazırlanan dosya kontrol ediliyor…');const check=new FormData();check.append('file',blob,name);const data=await(await api('/web/epub/check',{method:'POST',body:check})).json();prepared={blob,name,data,fingerprint:fingerprint(),signature};
+  }
+  renderReport($('output-report'),prepared.data.report);$('output-report').prepend(node('h3','Hazırlanan dosyanın kontrolü'));$('output-report').hidden=false;
+  return prepared;
+}
 async function exportBook(event){
   event.preventDefault();await action('Seçtiğin bilgiler uygulanıyor…',async()=>{
-    if(!file)throw new Error('Önce bir EPUB veya KEPUB seç.');if(!metadata().title.trim())throw new Error('Kitap adı boş bırakılamaz.');
-    const signature=fingerprint();
-    if(prepared?.fingerprint!==signature){
-      const form=new FormData();form.append('file',file);form.append('options',JSON.stringify(exportOptions()));if(coverUsed&&coverCandidate==='manual'&&manualCover)form.append('cover',manualCover);
-      const response=await api('/web/epub/export',{method:'POST',body:form});let blob=await response.blob();
-      const match=(response.headers.get('content-disposition')||'').match(/filename\*=UTF-8''([^;]+)/i);let name=match?decodeURIComponent(match[1]):'kitap-metadata.epub';
-      if($('output-format').value==='kepub'){
-        const {convertToKepub}=await import('/assets/kepub.js');blob=await convertToKepub(blob,percent=>status(`Kobo KEPUB hazırlanıyor… %${percent}`));name=name.replace(/(?:\.kepub)?\.epub$/i,'.kepub.epub');
-      }
-      status('İndirilecek dosya kontrol ediliyor…');const check=new FormData();check.append('file',blob,name);const data=await(await api('/web/epub/check',{method:'POST',body:check})).json();prepared={blob,name,data,fingerprint:signature};
-    }
-    renderReport($('output-report'),prepared.data.report);$('output-report').prepend(node('h3','Hazırlanan dosyanın kontrolü'));$('output-report').hidden=false;
-    downloadPrepared();const report=prepared.data.report;status(report.errors||report.warnings?'Kitabın indirildi. Dosya kontrolündeki bulguları sağ panelde inceleyebilirsin.':'Seçimlerin uygulandı ve kitabın indirildi. Orijinal dosyan korunuyor.');
+    await prepareBook($('output-format').value);downloadPrepared();const report=prepared.data.report;status(report.errors||report.warnings?'Kitabın indirildi. Dosya kontrolündeki bulguları sağ panelde inceleyebilirsin.':'Seçimlerin uygulandı ve kitabın indirildi. Orijinal dosyan korunuyor.');
   });
 }
+async function loadDelivery(){
+  try{
+    delivery={...await(await api('/web/delivery/config')).json(),loaded:true};
+    $('mail-code-panel').hidden=!delivery.mail_codes;
+    $('mail-admin-panel').hidden=!delivery.mail;$('mail-admin-panel').open=delivery.mail&&!delivery.mail_codes;
+    $('mail-help').textContent=delivery.mail_preview?'Yerel önizleme: gerçek e-posta gönderilmez. Kod, aşağıdaki test posta kutusunda görünür.':delivery.mail_codes?'Her kitap için e-postana gelen ayrı bir kodla gönder.':delivery.mail?'Sunucunun özel gönderim anahtarıyla e-posta gönderimi açık.':'E-posta gönderimi bu sunucuda kapalı.';
+    $('refresh-delivery').hidden=true;renderState();
+  }catch{
+    delivery.loaded=false;$('refresh-delivery').hidden=false;
+    $('mail-help').textContent='Gönderim ayarları alınamadı. Bağlantı ayarını kontrol edip yeniden dene.';renderState();
+  }
+}
+function deliveryMessage(message,error=false){$('delivery-status').textContent=message;$('delivery-status').classList.toggle('error',error);status(message,error);}
+async function deliveryAction(message,work){
+  await action(message,async()=>{
+    deliveryMessage(message);
+    try{await work();}catch(error){
+      if(['mail_code_expired','mail_code_used','mail_code_attempts','mail_code_binding_changed','mail_code_file_changed'].includes(error.code))clearCodeJob(error.message);
+      if(error.retryAfter){resendUntil=Date.now()+error.retryAfter*1000;startCodeTimer();}
+      deliveryMessage(error.message||'Gönderim tamamlanamadı.',true);throw error;
+    }
+  });
+}
+function clearCodeJob(message){
+  const had=Boolean(codeJob);codeJob=null;codeRequest=null;
+  if($('mail-code')){$('mail-code').value='';$('mail-code').disabled=true;}
+  if(had&&message)$('mail-code-status').textContent=message;
+  refreshCodeControls();
+}
+function refreshCodeControls(){
+  if(!$('request-mail-code'))return;
+  if(codeJob&&codeJob.expires<=Date.now()){
+    codeJob=null;codeRequest=null;$('mail-code').value='';$('mail-code-status').textContent='Kodun süresi doldu. Bu dosya için yeni kod al.';
+  }
+  const validDate=!choices.published_date.use||!KunyeDates.error(inputValue('published_date'));
+  const wait=Math.max(0,Math.ceil((resendUntil-Date.now())/1000));
+  $('request-mail-code').disabled=!file||busy||!validDate||!delivery.mail_codes||wait>0;
+  $('request-mail-code').textContent=wait?`Yeni kod için ${wait} sn bekle`:codeJob?'Yeni kod al':'Kod al';
+  $('mail-code').disabled=!codeJob||busy;
+  $('send-with-code').disabled=!file||busy||!validDate||!delivery.mail_codes||!codeJob||!/^[0-9]{6}$/.test($('mail-code').value);
+  if(codeJob)$('mail-code-status').textContent=(codeJob.delivery==='unknown'?'Posta sonucu belirsiz; kod geldiyse yaz.':'Kod e-postana gönderildi.')+` ${Math.ceil((codeJob.expires-Date.now())/60000)} dakika kaldı · Yalnız bu kitap için geçerli.`;
+}
+function startCodeTimer(){if(!codeTimer)codeTimer=setInterval(refreshCodeControls,1000);}
+function randomRequestId(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');}
+function mailAddresses(){
+  const email=$('verification-email').value.trim(),recipient=$('code-recipient').value.trim();
+  if(!email||!$('verification-email').checkValidity()||email.toLowerCase().endsWith('@kindle.com'))throw new Error('Kodu okuyabildiğin normal bir e-posta adresi gir.');
+  if(!recipient||!$('code-recipient').checkValidity())throw new Error('Geçerli bir Kindle / alıcı adresi gir.');
+  if(!recipient.toLowerCase().endsWith('@kindle.com')&&recipient!==email)throw new Error('Normal e-posta gönderiminde iki adrese de aynı e-posta adresini yaz.');
+  return {email,recipient};
+}
+async function prepareMailBook(){
+  if(current?.input_format==='kepub')throw new Error('Kindle için standart EPUB seç. KEPUB dosyasını yeniden adlandırmak yeterli değildir.');
+  const book=await prepareBook('original');if(book.blob.size>17*1024*1024)throw new Error('E-posta eki en fazla 17 MiB olabilir.');return book;
+}
+$('send-reader').addEventListener('click',()=>deliveryAction('Kobo için kitap hazırlanıyor…',async()=>{
+  const code=$('reader-code').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code))throw new Error('Kobo ekranındaki 6 karakterli kodu yaz.');
+  const book=await prepareBook($('output-format').value),form=new FormData();form.append('file',book.blob,book.name);form.append('options','{}');
+  await api('/web/reader/send',{method:'POST',headers:{'X-Reader-Code':code},body:form});deliveryMessage('Kitap Kobo ekranında hazır. Oradaki indirme bağlantısına dokun. Oturum bitince sunucudaki dosya silinir.');
+}));
+let mailRequest=null;
+$('send-mail').addEventListener('click',()=>deliveryAction('E-posta için EPUB hazırlanıyor…',async()=>{
+  const recipient=$('mail-recipient').value.trim(),key=$('mail-key').value;
+  if(!$('mail-recipient').checkValidity()||!recipient)throw new Error('Geçerli bir alıcı e-posta adresi yaz.');if(!key)throw new Error('Sunucu sahibinin belirlediği gönderim anahtarını yaz.');
+  if(current?.input_format==='kepub')throw new Error('Kindle için standart EPUB seç. KEPUB dosyasını yeniden adlandırmak yeterli değildir.');
+  const book=await prepareBook('original');if(book.blob.size>17*1024*1024)throw new Error('E-posta eki en fazla 17 MiB olabilir.');
+  const signature=book.signature+'|'+recipient;
+  if(mailRequest?.signature!==signature){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);mailRequest={signature,id:Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('')};}
+  const form=new FormData();form.append('file',book.blob,book.name);form.append('options',JSON.stringify({recipient,request_id:mailRequest.id}));
+  const result=await(await api('/web/mail/send',{method:'POST',headers:{'X-Kunye-Mail-Key':key},body:form})).json();
+  deliveryMessage(result.preview?'Önizleme başarılı: EPUB eki ve alıcı doğrulandı. Gerçek e-posta gönderilmedi.':'Posta sunucusu EPUB’u kabul etti. Kindle’a ulaşması Amazon’un işlemine bağlı; gelen kutunu / cihazını kontrol et.');
+}));
+$('token').addEventListener('change',loadDelivery);
+const pairedCode=location.hash.match(/^#reader=([A-HJ-NP-Z2-9]{6})$/);if(pairedCode){$('reader-code').value=pairedCode[1];history.replaceState(null,'',location.pathname+location.search);}
+
+$('request-mail-code').addEventListener('click',()=>deliveryAction('Bu kitap için doğrulama kodu hazırlanıyor…',async()=>{
+  const identity=mailAddresses(),book=await prepareMailBook();
+  const signature=book.signature+'|'+identity.email+'|'+identity.recipient;
+  if(codeRequest?.signature!==signature)codeRequest={signature,id:randomRequestId()};
+  const form=new FormData();form.append('file',book.blob,book.name);form.append('options',JSON.stringify({...identity,request_id:codeRequest.id}));
+  const result=await(await api('/web/mail/code/request',{method:'POST',body:form})).json();
+  codeJob={id:result.challenge_id,signature,expires:Date.now()+result.expires_in*1000,delivery:result.delivery};codeRequest=null;
+  resendUntil=Date.now()+(result.resend_after??60)*1000;$('mail-code').value='';startCodeTimer();
+  deliveryMessage(result.delivery==='unknown'?'Posta sonucu belirsiz. Gelen kutunu kontrol et; kod geldiyse aşağıya yazabilirsin.':result.preview?'Deneme kodu test posta kutusunda hazır. Kodu aşağıdaki kutuya yaz.':'6 haneli kod e-postana gönderildi. Kodu aşağıya yaz.');
+}));
+$('send-with-code').addEventListener('click',()=>deliveryAction('Kod doğrulanıyor ve kitap gönderiliyor…',async()=>{
+  if(!codeJob)throw new Error('Önce bu dosya için Kod al’a bas.');
+  const identity=mailAddresses(),book=await prepareMailBook();
+  const signature=book.signature+'|'+identity.email+'|'+identity.recipient;
+  if(signature!==codeJob.signature){clearCodeJob('Dosya veya adres değişti. Yeni kod al.');throw new Error('Dosya veya adres değişti. Yeni kod al.');}
+  const form=new FormData();form.append('file',book.blob,book.name);form.append('options',JSON.stringify({...identity,challenge_id:codeJob.id,code:$('mail-code').value}));
+  const result=await(await api('/web/mail/code/send',{method:'POST',body:form})).json();
+  clearCodeJob('Kod kullanıldı. İkinci kitap için yeni kod al.');
+  deliveryMessage(result.preview?'Önizleme başarılı: bu kitap için kod kullanıldı. Gerçek e-posta gönderilmedi.':'Posta sunucusu kitabı kabul etti. Kod kullanıldı; ikinci kitap için yeni kod gerekir.');
+}));
+for(const id of ['verification-email','code-recipient'])$(id).addEventListener('input',()=>clearCodeJob('Adres değişti. Bu hedef için yeni kod al.'));
+$('mail-code').addEventListener('input',()=>{$('mail-code').value=$('mail-code').value.replace(/\D/g,'').slice(0,6);refreshCodeControls();});
+$('mail-code').addEventListener('keydown',event=>{if(event.key==='Enter'&&!$('send-with-code').disabled){event.preventDefault();$('send-with-code').click();}});
+$('refresh-delivery').addEventListener('click',loadDelivery);
 
 buildRows();
 bindDrop('dropzone','file',loadFile);bindDrop('manual-cover-dropzone','manual-cover-input',loadManualCover);
@@ -212,3 +344,5 @@ $('restore-original').addEventListener('click',()=>{
 });
 $('check-book').addEventListener('click',()=>action('Yüklenen kitap kontrol ediliyor…',async()=>{if(!file)return;const form=new FormData();form.append('file',file);const data=await(await api('/web/epub/check',{method:'POST',body:form})).json();renderReport($('source-report'),data.report);status('Yüklenen kitabın kontrol raporu hazır.');}));
 renderState();
+
+loadDelivery();

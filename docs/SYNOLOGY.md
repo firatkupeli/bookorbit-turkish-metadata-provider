@@ -1,3 +1,6 @@
+> Güncel sürüm: 0.6.0. Gönderim ve tema için [README](../README.md) ve
+> [gönderim rehberine](SENDING-0.6.0.md) bakın.
+
 # Synology DS224+ / Container Manager
 
 Bu rehber kendi BookOrbit kurulumunuzdaki ağ adını ve gerekiyorsa boş IP adresini
@@ -31,11 +34,11 @@ sabit adres kullanmak mümkündür; adres yine ağın alt ağında olmalıdır.
 3. `BOOKORBIT_NETWORK` değerine gerçek mevcut ağ adını yazın.
 4. Macvlan kullanıyorsanız `PROVIDER_IPV4_ADDRESS` alanına kendi boş IP'nizi girin.
    Bu alan ile ağ adı boşsa Compose bilerek hata verir.
-5. Hazır imajı yalnız v0.4.4 Publish container işi başarılı ve paket Public
+5. Hazır imajı yalnız v0.6.0 Publish container işi başarılı ve paket Public
    olduktan sonra kullanın. `.env` içindeki `PROVIDER_IMAGE` satırını ayarlayın:
 
    ```dotenv
-   PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.4
+   PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.6.0
    ```
 
 6. Container Manager GUI'sinde hazır imajın kullanılmasını sağlamak için

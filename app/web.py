@@ -11,12 +11,14 @@ from xml.parsers.expat import ExpatError
 
 from defusedxml.common import DefusedXmlException
 from fastapi import Depends, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
+from app.assets import render_html
+from app.delivery import install_delivery
 from app.epub import (
     MAX_COVER,
     MAX_UPLOAD,
@@ -158,7 +160,9 @@ def install_web(app, authorize):
     @app.middleware("http")
     async def headers(request, call_next):
         response = await call_next(request)
-        if request.url.path == "/" or request.url.path.startswith(("/web/", "/assets/")):
+        if request.url.path in ("/", "/receive", "/k") or request.url.path.startswith(
+            ("/web/", "/assets/")
+        ):
             response.headers.update(
                 {
                     "Content-Security-Policy": "default-src 'none'; "
@@ -250,11 +254,19 @@ def install_web(app, authorize):
 
     @app.get("/", include_in_schema=False)
     async def index():
-        return FileResponse(STATIC / "index.html")
+        return HTMLResponse(render_html("index.html"))
 
     @app.get("/assets/{filename}", include_in_schema=False)
     async def asset(filename: str):
-        if filename not in ("app.js", "kepub.js", "style.css"):
+        if filename not in (
+            "app.js",
+            "kepub.js",
+            "style.css",
+            "dates.js",
+            "receive.js",
+            "receive.css",
+            "appearance.js",
+        ):
             raise ProviderError("asset_not_found", 404)
         return FileResponse(STATIC / filename)
 
@@ -410,3 +422,5 @@ def install_web(app, authorize):
     @app.post("/web/epub/export", dependencies=dependencies, include_in_schema=False)
     async def export(request: Request):
         return await process(request, writing=True)
+
+    install_delivery(app, authorize, web_guard, upload, STATIC, lock)

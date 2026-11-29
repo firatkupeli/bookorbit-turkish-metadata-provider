@@ -1,29 +1,13 @@
-# Sonraki sürüm için notlar
+# Sonraki çalışma notları
 
-Durum: **Planlandı; 0.4.4'te uygulanmadı.** Kullanıcı geri bildirimi, 29 Kasım 2026.
+29 Kasım 2026. 0.6.0 NAS güncellemesi kullanıcı tarafından başarılı bildirildi.
+`/k`, kod/QR aktarımı, okunaklı tema ve dosya başına e-posta kodu 0.6.0'a dahildir.
 
-## Yayın tarihini elle düzenlemek daha anlaşılır olmalı
+- Normal e-postada aynı adresi iki defa yazma gereksinimini azaltmak için ayrı
+  E-postama gönder / Kindle'a gönder seçenekleri değerlendirilebilir. Bu 0.6.0'da
+  uygulanmadı. Mevcut iki alanın anlamı gönderim rehberinde açıklanır.
+- Gerçek Kindle cihaz teslimi ayrı bir kullanıcıyla doğrulanacak.
+- EPUB 2 → KEPUB sıkı EPUBCheck nitelik uyumu ve kapak sayfasız dosyada yardımcı
+  başlığın boş olması bulguları ayrı incelenecek.
 
-Alan doluyken placeholder görünmediği için biçim ipucu yalnız placeholder'a
-bağlanmamalı. Kullanıcı örneğinde alan, tam ISO tarih/saat metni gösteriyordu:
-`0101-01-01T00:00:00+00:00`.
-
-Planlanan davranış:
-
-- Alan boşken açık placeholder: `GG.AA.YYYY veya YYYY-MM-DD`.
-- Alan doluyken de kalan somut yardımcı örnek: `Örn. 27.02.2025 veya 2025-02-27`.
-- Elle girişin yanında takvimden seçim imkânı.
-- Okunabilir kısa tarih gösterimi; tam özgün tarih/saat gerekirse ayrıntıda görülebilir.
-- Biçim veya takvim hatası doğrudan tarih alanının yanında, kabul edilen örnekle gösterilir.
-
-Kabul ölçütleri:
-
-- 0.4.4'teki gün.ay.yıl ve ISO giriş desteği korunur.
-- Koru seçiliyken tam özgün metadata, tarih hassasiyeti ve saat dilimi değişmez.
-- Kullan ve açık düzenleme olmadan yalnız gösterim nedeniyle tarih yazılmaz.
-- `0101` gibi sıra dışı yıllar güncel bir yıla otomatik tahmin edilmez. Kullanıcı
-  özgün değeri inceleyip doğru tarihi kendisi seçebilir.
-- Boş alan, dolu ISO tarih/saat, yalnız yıl, Türkçe tarayıcı, klavye ve dar ekranla sınanır.
-
-Bu not bir tasarım kaydıdır; takvim seçimi veya yeni gösterim bu yayında varmış
-gibi sürüm notlarına yazılmamalı. Uygulama önce ayrı önizleme/NAS testinden geçer.
+Mevcut ağ, port, sağlayıcı kimliği ve BookOrbit bağlantısını koruma ilkesi sürer.

@@ -2,34 +2,27 @@
 
 [Türkçe kurulum ve Field Rules rehberi](README.md)
 
-> **0.4.4 / early beta release candidate.**
-> Selected day.month.year dates such as `27.02.2025` export as `2025-02-27`.
-> Keep retains the original date. Impossible calendar dates are rejected.
-> [Details and test plan](docs/METADATA-0.4.4.md).
-> The installer reported passing NAS tests; GitHub/GHCR publication is pending.
+> **0.6.0 / early beta release candidate.** Code/QR reader transfer with short `/k`
+> path, per-file single-use email codes through optional Gmail SMTP, light/dark
+> blue themes and larger text. Date editing includes examples, a calendar and
+> original timestamp details. [Delivery setup](docs/SENDING-0.6.0.md) (Turkish).
 
 An independent MIT-licensed Python 3.12 / FastAPI metadata provider and web editor
 for BookOrbit. This is not an official product of BookOrbit or the metadata sources.
 
 New searches query **Kitapyurdu** and experimental **Kitapseç** within a shared
-deadline, interleaving ranked results. If a source fails, available matches return
-with `partial: true`. The web editor also supports single-source searches.
-1000Kitap was removed from new searches and source selection; previously saved
-`/book/1000kitap:<id>` records retain lookup-only compatibility. The provider key
-`turkish-metadata`, API routes, `kitapyurdu:<id>` and `kitapsec:<ISBN-13>` IDs remain compatible.
+deadline, interleaving ranked results. Available matches return with `partial: true`
+when a source fails. The web editor also supports single-source searches.
+1000Kitap remains lookup-only for previously saved records. The provider key
+`turkish-metadata`, API routes, `kitapyurdu:<id>` and `kitapsec:<ISBN-13>` remain compatible.
 
-**Validation:** 276 automated tests, Ruff, JavaScript syntax and dependency lock
-checks passed. Coverage includes dotted dates, leap years, Keep/Use and older
-clients. The installer reported that the 0.4.4 NAS update and tests passed.
-This is limited user acceptance; individual device/format steps were not
-independently verified. GitHub CI and image publication are pending as this
-package is prepared. There is no local Docker Engine; the official Go checker
-runs in the retained Ubuntu CI workflow. Generated EPUB and KEPUB samples
-with a cover page passed EPUBCheck 5.4.0 with zero errors and warnings.
-A separate cover-page-less KEPUB issue is recorded in the [test notes](docs/METADATA-0.4.4.md).
-
-Date-entry usability improvements are recorded in the [next-release notes](docs/NEXT-RELEASE.md).
-See [verification record](docs/preview-verification-0.4.4.json) and [changelog](CHANGELOG.md).
+**Validation:** 330 local automated tests, Ruff, JavaScript syntax, editor date
+serialization and dependency-lock checks passed. The installer reported a successful
+0.6.0 NAS update and tests. Runtime sources match that NAS bundle. This is limited
+user acceptance; delivery to a physical Kindle and physical ARM64 testing remain
+unverified. **0.6.0 GitHub CI and image publication are pending as this package is
+prepared.** The official API checker and container checks run in Ubuntu CI.
+See [verification record](docs/preview-verification-0.6.0.json) and [changelog](CHANGELOG.md).
 
 ## Source access and content rights
 
@@ -43,7 +36,7 @@ covers project code, not third-party descriptions, metadata or cover art.
 See [source access review](docs/SOURCE_ACCESS.md) and
 [third-party notices](THIRD_PARTY_NOTICES.md).
 
-## Installation — 0.4.4
+## Installation — 0.6.0
 
 Docker Engine and Compose v2 are required. Network/IP fields are supplied by
 the operator; no personal network settings or credentials are included.
@@ -66,13 +59,13 @@ the operator; no personal network settings or credentials are included.
 The service exposes port 8080 to its Docker network. The web editor is at `/`
 on the same service as the BookOrbit API.
 
-### Use the 0.4.4 registry image
+### Use the 0.6.0 registry image
 
-Use this method after the **v0.4.4 Publish container** workflow has succeeded
+Use this method after the **v0.6.0 Publish container** workflow has succeeded
 and its package is Public. Set this value in your own `.env` file:
 
 ```dotenv
-PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.4
+PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.6.0
 ```
 
 Then run:
@@ -123,6 +116,32 @@ For automatic metadata, add the provider first in **Field Rules** for supported
 fields. Start with **Fill gaps** to preserve existing values. For Description,
 **If provided** can replace an existing description with the Turkish result.
 Review a single-book Auto-fill result before saving or applying changes broadly.
+
+## Reader and email delivery
+
+Open this installation's `/k` page in the Kobo browser (`/receive` remains valid).
+Enter its code in the editor or scan its QR with a phone. Choose Kobo KEPUB output
+if desired, send, then tap the reader's download link. One session receives one
+book and expires after 10 minutes; this does not synchronize a Kobo cloud library.
+
+Email is opt-in. Configure your server's SMTP credentials in your own `.env`, then
+enable `MAIL_ENABLED=true` and `MAIL_CODE_ENABLED=true`. For normal email, enter
+the same address in both fields. For Kindle, use a readable normal inbox for the
+code and the device's `@kindle.com` address for the attachment. Approve the server's
+sender address in the Amazon account. Verification of the normal inbox does not
+prove ownership of a separate Kindle address.
+
+A six-digit code expires in 10 minutes, locks after five wrong attempts, and
+authorizes one prepared file and one SMTP attempt. File/selection/recipient changes
+require a new code. Wait at least 60 seconds for another code. `MAIL_DAILY_LIMIT=20`
+shares a 24-hour budget across codes and attachments; counters reset on restart.
+The owner key is not needed for this flow. Existing provider auth and recipient
+allowlists remain enforced. SMTP acceptance does not confirm device delivery.
+Email accepts standard EPUB attachments up to 17 MiB and rejects KEPUB inputs.
+See [delivery setup](docs/SENDING-0.6.0.md) (Turkish).
+
+Light/dark blue themes and larger text are available in the appearance controls.
+Date examples and a calendar help editing; Keep preserves original timestamps.
 
 ## Operation and development
 

@@ -1,3 +1,6 @@
+> Güncel sürüm: 0.6.0. Gönderim ve tema için [README](../README.md) ve
+> [gönderim rehberine](SENDING-0.6.0.md) bakın.
+
 # EPUB web düzenleyicisi — 0.2.0 geliştirme notları
 
 Bu belge 0.2.0 geliştirme dönemindeki kapsamı ve testleri kaydeder.

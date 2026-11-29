@@ -1,11 +1,12 @@
 [project]
 name = "bookorbit-turkish-metadata-provider"
-version = "0.4.4"
+version = "0.6.0"
 requires-python = ">=3.12"
 description = "Modular Turkish metadata provider for BookOrbit"
 license = "MIT"
 dependencies = [
     "defusedxml==0.7.1",
+    "qrcode==8.2",
     "pillow==13.0.0",
     "beautifulsoup4==4.15.0",
     "cachetools==8.0.3",

@@ -1,9 +1,10 @@
+import asyncio
 import hmac
 import logging
 import math
 import time
 from collections import deque
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import Depends, FastAPI, Header, Query, Request
@@ -13,6 +14,7 @@ from fastapi.responses import JSONResponse
 from app import __version__
 from app.cache import MetadataCache
 from app.config import Settings
+from app.delivery import Mailer, ReaderQueue
 from app.errors import ProviderError
 from app.http import SourceHttpClient
 from app.models import Book, SearchRequest, SearchResult
@@ -35,6 +37,14 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        app.state.settings = config
+        app.state.reader_queue = ReaderQueue()
+        app.state.mailer = Mailer(config)
+        app.state.mail_sender = app.state.mailer.send
+        app.state.mail_code_sender = app.state.mailer.send_code
+        janitor = asyncio.create_task(
+            app.state.reader_queue.janitor(app.state.mailer.codes.cleanup)
+        )
         cache = MetadataCache(
             config.cache_max_bytes, config.search_cache_ttl, config.book_cache_ttl
         )
@@ -76,7 +86,14 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 "kitapyurdu": app.state.cover_http,
                 "kitapsec": app.state.kitapsec_cover_http,
             }
-            yield
+            try:
+                yield
+            finally:
+                janitor.cancel()
+                with suppress(asyncio.CancelledError):
+                    await janitor
+                app.state.reader_queue.close()
+                app.state.mailer.codes.close()
 
     app = FastAPI(
         title="BookOrbit Turkish Metadata Provider", version=__version__, lifespan=lifespan

@@ -1,0 +1,24 @@
+{
+  "version": "0.6.0",
+  "date": "2026-11-29",
+  "status": "NAS-user-acceptance-passed-awaiting-GitHub-CI-and-publication",
+  "localTestsPassed": 330,
+  "ruff": "passed",
+  "javascriptSyntax": "passed",
+  "dateSerialization": "passed",
+  "dependencyLock": "passed",
+  "nasAcceptance": {
+    "status": "passed-user-reported",
+    "scope": "Installer reported all own tests passed"
+  },
+  "physicalKindleDelivery": "not-verified-installer-has-no-Kindle",
+  "physicalARM64": "not-tested",
+  "githubCI": "pending-upload",
+  "imagePublication": "pending",
+  "azureUpdate": "pending",
+  "runtimeSource": "Identical to NAS-tested 0.6.0 bundle",
+  "knownLimitations": [
+    "EPUB2-to-KEPUB strict EPUBCheck compatibility",
+    "Cover-page-less KEPUB helper title"
+  ]
+}

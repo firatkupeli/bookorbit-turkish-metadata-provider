@@ -1,5 +1,25 @@
 # Sürüm notları
 
+## 0.6.0 — NAS-tested release candidate
+
+- `/k` serves the Kobo receiver directly; `/receive` remains available.
+- Larger, darker typography, light/dark blue themes and a persistent larger-text option.
+- Optional six-digit email challenge bound to one prepared file and recipient; consumed
+  before a single SMTP attempt. Code requests, retries and outgoing mail have bounded quotas.
+- Existing owner-key mail delivery and provider authentication remain available.
+- Content-derived asset URLs prevent reuse of older scripts after an update.
+- 330 local tests passed; NAS acceptance reported by the installer. Physical Kindle,
+  GitHub CI/publication and Azure update remain pending.
+
+## 0.5.0 — unpublished preview
+
+- Expiring Kobo browser pairing with code / QR and bounded local temporary storage.
+- Optional authenticated Gmail SMTP delivery of edited standard EPUBs.
+- Persistent date examples, calendar, inline validation, readable display and original timestamp details.
+- Existing provider routes, identity, network templates and port retained.
+- Local preview / 304 tests passed; physical readers, Gmail and NAS acceptance pending.
+
+
 ## 0.4.4 — Gün.ay.yıl tarih desteği / erken beta yayın adayı
 
 - Kullan seçilen GG.AA.YYYY ve G.A.YYYY yayın tarihleri takvim denetiminden sonra

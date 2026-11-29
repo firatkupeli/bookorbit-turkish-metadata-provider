@@ -2,11 +2,10 @@
 
 [English](README.en.md)
 
-> **0.4.4 / erken beta yayın adayı.**
-> Kullan seçilen `27.02.2025` gibi gün.ay.yıl tarihleri `2025-02-27` biçimine çevrilir.
-> Koru seçilen özgün tarih aynı kalır. Geçersiz takvim günleri reddedilir.
-> [Kullanım ve test planı](docs/METADATA-0.4.4.md).
-> NAS testleri kullanıcı tarafından başarılı bildirildi; GitHub/GHCR yayını bekleniyor.
+> **0.6.0 / erken beta yayın adayı.** Kobo için kod/QR ile aktarım ve kısa `/k`
+> adresi, Gmail SMTP ile dosya başına tek kullanımlık e-posta kodu, açık/koyu mavi
+> tema ve büyük yazı seçeneği. Tarih alanında örnekler, takvim ve özgün saat ayrıntısı.
+> [Gönderim kurulumu](docs/SENDING-0.6.0.md) · [Yenilikler](docs/RELEASE-NOTES-0.6.0.md)
 
 BookOrbit için Python 3.12 ve FastAPI ile geliştirilmiş, MIT lisanslı bağımsız
 Türkçe metadata sağlayıcısı ve web editörü. BookOrbit veya kaynakların resmi ürünü değildir.
@@ -15,21 +14,16 @@ Yeni aramalar **Kitapyurdu** ve deneysel **Kitapseç** kaynaklarını aynı topl
 süre bütçesiyle sorgular. Sonuçlar dönüşümlü sıralanır; bir kaynak hata verirse
 bulunan diğer kayıtlar `partial: true` ile döner. Webde tek kaynak seçimi de vardır.
 1000Kitap yeni arama ve kaynak seçiminden çıkarıldı; eski `/book/1000kitap:<id>`
-kayıtları için yalnız kayıt erişimi sürer. Mevcut `kitapyurdu:<id>` ve
-`kitapsec:<ISBN-13>` kimlikleri, `turkish-metadata` sağlayıcı anahtarı ve API adresleri korunur.
+kayıtları için yalnız kayıt erişimi sürer. `turkish-metadata` sağlayıcı anahtarı,
+API yolları, `kitapyurdu:<id>` ve `kitapsec:<ISBN-13>` kimlikleri korunur.
 
-**Doğrulama:** 276 otomatik test, Ruff, JavaScript sözdizimi ve bağımlılık kilidi
-kontrolleri geçti. Gün.ay.yıl dönüşümü, artık yıllar, Koru/Kullan ayrımı ve
-eski istemci davranışı sınandı. Kullanıcı 0.4.4 NAS güncellemesini ve testlerini
-başarılı bildirdi; bu sınırlı kullanıcı kabulüdür. Tek tek fiziksel cihaz ve
-biçim adımları bağımsız doğrulanmadı. GitHub CI/imaj yayını bu paket
-hazırlanırken bekleniyor. Yerelde Docker Engine yok; resmi Go checker için
-Ubuntu CI iş akışı korunur. Sentetik kapak sayfalı EPUB ve KEPUB örnekleri
-EPUBCheck 5.4.0'da 0 hata / 0 uyarı aldı. Ayrı kapak sayfasız KEPUB bulgusu
-[test planında](docs/METADATA-0.4.4.md) kayıtlıdır.
-
-Tarih alanının kullanımını kolaylaştırma isteği [sonraki sürüm notlarında](docs/NEXT-RELEASE.md) kayıtlıdır.
-[Doğrulama kaydı](docs/preview-verification-0.4.4.json), [sürüm notları](CHANGELOG.md).
+**Doğrulama:** 330 yerel otomatik test, Ruff, JavaScript sözdizimi, editör tarih
+serileştirmesi ve bağımlılık kilidi kontrolü geçti. Kullanıcı 0.6.0 NAS kurulumunu
+ve kendi testlerini başarılı bildirdi. Yayın kaynaklarının çalışma dosyaları NAS
+paketiyle aynıdır. Bu sınırlı kullanıcı kabulüdür; gerçek Kindle cihaz teslimi
+ve fiziksel ARM64 testi doğrulanmadı. **0.6.0 GitHub CI ve imaj yayını bu paket
+hazırlanırken bekleniyor.** Resmî API kontrolcüsü ve Docker kontrolleri Ubuntu CI'da çalışır.
+[Doğrulama kaydı](docs/preview-verification-0.6.0.json) · [Sürüm notları](CHANGELOG.md)
 
 ## Kaynak erişimi
 
@@ -76,7 +70,7 @@ aliasları eşleşmeyebilir; bu durumda doğrulanmış ISBN kullanın.
 Docker Engine ve Compose v2 gerekir. Genel pakette kişisel IP, ağ adı veya
 hazır erişim anahtarı bulunmaz; mevcut ağınızı `.env` içinde belirtin.
 
-### Kaynak koddan kurulum — 0.4.4
+### Kaynak koddan kurulum — 0.6.0
 
 1. Kaynak dosyalarını tek klasöre çıkarın; `Dockerfile`, `app` ve `main.py`
    aynı kökte olmalıdır.
@@ -95,13 +89,13 @@ Compose mevcut ağı kullanır; yeni ağ veya veritabanı oluşturmaz. Port 8080
 Docker ağına açılır. BookOrbit ve sağlayıcı aynı ağdan erişebilmelidir.
 Web düzenleyicisi aynı servisin `/` adresindedir.
 
-### Hazır 0.4.4 imajını kullanma
+### Hazır 0.6.0 imajını kullanma
 
-Bu yöntemi **v0.4.4 Publish container** işi başarıyla tamamlandıktan ve paket
+Bu yöntemi **v0.6.0 Publish container** işi başarıyla tamamlandıktan ve paket
 Public olduktan sonra kullanın. İmaj adresi:
 
 ```dotenv
-PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.4
+PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.6.0
 ```
 
 Kendi `.env` dosyanızda bu değeri ayarladıktan sonra:
@@ -160,15 +154,40 @@ Desteklenmeyen alanlara bu sağlayıcıyı eklemeyin. Kaydedin, tek kitapta
 **Auto-fill** çalıştırın, baskı/ISBN/yayınevi/kapak sonuçlarını inceleyip **Save**
 ile onaylayın. İlk denemeyi toplu kütüphane üzerinde yapmayın.
 
+## Kobo ve e-posta ile gönderim
+
+Kobo'nun tarayıcısında bu kurulumun `/k` sayfasını açın; eski `/receive` de çalışır.
+Kodu düzenleyiciye girin veya telefonla QR'ı tarayın. İsterseniz çıktı biçimini
+Kobo KEPUB seçip gönderin; okuyucuda görünen bağlantıya dokunarak indirin.
+Her oturum bir kitap alır ve 10 dakika sürer. Bu, Kobo bulut eşitlemesi değildir.
+
+E-posta isteğe bağlıdır. Mevcut çalışan SMTP ayarlarını koruyarak kendi `.env`
+dosyanızda `MAIL_ENABLED=true` ve `MAIL_CODE_ENABLED=true` yapın. SMTP kullanıcı
+adı/parola yalnız sunucuda kalır. Ayrıntılar: [gönderim kurulumu](docs/SENDING-0.6.0.md).
+Normal e-posta için iki alana aynı adresi yazın. Kindle için ilk alan kodu
+okuyabildiğiniz normal adres, ikinci alan `@kindle.com` kitap teslim adresidir.
+Sunucunun gönderen adresi Amazon hesabında onaylı olmalıdır.
+
+Kod 10 dakika geçerlidir; bir hazırlanmış dosya ve bir SMTP denemesi içindir.
+Dosya, seçilen bilgiler veya alıcı değişirse yeni kod gerekir. Kod alma 60 saniye
+beklemelidir; 5 yanlış deneme kodu kapatır. `MAIL_DAILY_LIMIT=20`, kod e-postaları
+ve kitap ekleri dahil ortak 24 saatlik bütçedir. Sayaçlar yeniden başlatmada sıfırlanır.
+Kullanıcıya uzun sunucu sahibi anahtarını vermek gerekmez. Mevcut `AUTH_TOKEN` ve
+alıcı izin listesi yeni yolda da geçerlidir. SMTP kabulü cihaz teslimi anlamına gelmez.
+Kindle e-posta eki standart EPUB ve en fazla 17 MiB olmalıdır; KEPUB girdisi reddedilir.
+
+Görünüm menüsünden açık/koyu temayı, Yazı boyutu menüsünden Büyük seçeneğini seçin.
+Tarih alanı örnek ve takvim içerir; Koru özgün tarih/saat metnini aynen saklar.
+
 ## Ayarlar ve işletim
 
 | Değişken | Varsayılan / açıklama |
 | --- | --- |
 | `BOOKORBIT_NETWORK` | Kurulumunuza göre zorunlu mevcut ağ |
 | `PROVIDER_IPV4_ADDRESS` | Yalnız macvlan örneğinde zorunlu boş sabit IP |
-| `PROVIDER_IMAGE` | Boş: yerel `bookorbit-turkish-metadata-provider:0.4.4` etiketi |
+| `PROVIDER_IMAGE` | Boş: yerel `bookorbit-turkish-metadata-provider:0.6.0` etiketi |
 | `AUTH_TOKEN` | Boş: kimlik doğrulama yok; ayarlıysa Bearer gerekir |
-| `USER_AGENT` | `BookOrbitTurkishMetadata/0.4.4`; mümkünse işletici iletişimi ekleyin |
+| `USER_AGENT` | `BookOrbitTurkishMetadata/0.6.0`; mümkünse işletici iletişimi ekleyin |
 | `SOURCE_INTERVAL_SECONDS` | 2; kaynak istekleri arasındaki en az süre |
 | `REQUEST_TIMEOUT_SECONDS` | 5; tek kaynak isteği süresi |
 | `DEADLINE_SECONDS` | 12; toplam arama bütçesi |
@@ -176,6 +195,13 @@ ile onaylayın. İlk denemeyi toplu kütüphane üzerinde yapmayın.
 | `CACHE_MAX_BYTES` | 16777216; serileştirilmiş önbellek veri sınırı |
 | `API_REQUESTS_PER_MINUTE` | 60; süreç genelinde giriş isteği sınırı |
 | `MAX_RESULTS` | 5; arama üst sınırı |
+| `READER_TRANSFER_ENABLED` | true; kod/QR ile Kobo aktarımı |
+| `MAIL_ENABLED` / `MAIL_CODE_ENABLED` | false / false; SMTP ve kod akışını ayrı açar |
+| `MAIL_DAILY_LIMIT` | 20; kodlar ve kitaplar için ortak 24 saatlik SMTP bütçesi |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_STARTTLS` | smtp.gmail.com / 587 / true |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` / `SMTP_FROM` | Sunucunun SMTP hesabı; örneklerde boş |
+| `MAIL_ACCESS_TOKEN` | İsteğe bağlı ayrı sunucu sahibi anahtarı; kod akışı için gerekmez |
+| `MAIL_ALLOWED_RECIPIENTS` | İsteğe bağlı virgülle ayrılmış tam hedef adresler |
 
 Önbellek bellektedir; yeniden başlatınca sıfırlanır. Bir worker kullanılır;
 kaynak isteklerinin sırası ve istek sınırları süreç içinde tutulur. Birden çok

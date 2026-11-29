@@ -1,0 +1,33 @@
+{
+  "version": "0.5.0",
+  "status": "local-preview",
+  "date": "2026-11-29",
+  "python_tests_passed": 304,
+  "editor_date_state_test": "passed",
+  "browser_transfer_download": "passed",
+  "browser_download_published_date": "2025-02-27",
+  "mock_mail_preview": "passed",
+  "real_smtp_messages_sent": 0,
+  "physical_reader_test": false,
+  "nas_modified": false,
+  "azure_modified": false,
+  "published_source_044_unchanged": true,
+  "compose_checks": [
+    {
+      "file": "compose.yaml",
+      "unchanged_except": "version, preview source directory and optional delivery environment"
+    },
+    {
+      "file": "compose.synology.yaml",
+      "unchanged_except": "version, preview source directory and optional delivery environment"
+    }
+  ],
+  "browser_kepub_conversion_and_download": "passed",
+  "epubcheck_5_4_0_epub3_fixture": {
+    "epub_errors": 0,
+    "epub_warnings": 0,
+    "kepub_errors": 0,
+    "kepub_warnings": 0
+  },
+  "known_limit_epub2_kepub": "Strict EPUBCheck may reject HTML5 attributes retained under OPF 2; not changed in this feature preview."
+}

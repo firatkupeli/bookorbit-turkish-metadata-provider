@@ -1,16 +1,18 @@
-# 0.4.4 yayın hazırlığı
+# 0.6.0 yayın hazırlığı
 
-Kullanıcı NAS güncellemesini ve testlerini başarılı bildirdi. Temiz genel dosyalar
-GitHub'a yüklenip Tests doğrulanır. Sonra v0.4.4 Pre-release ve Publish container
-işlemi yapılır. Oturumsuz indirme kontrolünden sonra Azure güncellenir.
-Bu paket hazırlanırken 0.4.4 CI/imaj yayını henüz yapılmadı.
-Özel NAS ZIP'i, kişisel ağ/IP içeren YAML ve gerçek env GitHub'a yüklenmez.
-[Sürüm notları](RELEASE-NOTES-0.4.4.md), [sonraki sürüm notu](NEXT-RELEASE.md).
+Kullanıcı NAS güncellemesini ve kendi testlerini başarılı bildirdi. Kabul edilen
+çalışma kodu değiştirilmeden temiz GitHub paketi hazırlandı; yalnız yayın belgeleri
+yenilendi. Gerçek Kindle cihazı ile teslim testi henüz doğrulanmadı.
+Önce kaynaklar, env örnekleri ve test.yml yüklenir. Son commit için Tests başarılı
+olduktan sonra v0.6.0 etiketiyle Pre-release hazırlanır. Publish container içindeki
+verify/test ve publish başarılı olmalı; ardından GHCR 0.6.0 oturumsuz indirme
+denenir. Azure güncellemesi en son yapılır. Eski etiketler taşınmaz.
 
-Son doğrulanan yayımlanmış sürüm 0.4.3:
-[Tests](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46263527421),
-[Publish container](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46263861409).
-Bu önceki sonuçlar 0.4.4'ün testi yerine geçmez.
+Bu paket hazırlanırken GitHub main ve son yayımlanan sürüm 0.4.4'tür. 0.5.0 yalnız
+NAS adayında denendi; araya ayrı bir GitHub sürümü çıkarmak gerekmez.
+0.6.0 CI/imaj yayını ve oturumsuz indirme henüz yapılmadı. Özel NAS ZIP'i,
+kişisel Compose ve gerçek .env GitHub'a yüklenmez.
+[Sürüm notları](RELEASE-NOTES-0.6.0.md) · [Gönderim kurulumu](SENDING-0.6.0.md).
 
 ## Kaynak paketi oluşturma
 

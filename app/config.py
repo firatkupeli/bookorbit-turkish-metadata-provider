@@ -17,3 +17,15 @@ class Settings(BaseSettings):
     cache_max_bytes: int = Field(default=16 * 1024 * 1024, ge=1024)
     api_requests_per_minute: int = Field(default=60, ge=1, le=10000)
     max_results: int = Field(default=5, ge=1, le=10)
+    reader_transfer_enabled: bool = True
+    mail_enabled: bool = False
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_starttls: bool = True
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = ""
+    mail_access_token: SecretStr = SecretStr("")
+    mail_allowed_recipients: str = ""
+    mail_code_enabled: bool = False
+    mail_daily_limit: int = Field(default=20, ge=2, le=500)
