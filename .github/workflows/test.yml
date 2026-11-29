@@ -35,6 +35,11 @@ jobs:
           ruff format --check .
           node --check app/static/app.js
           node --check app/static/kepub.js
+          node --check app/static/dates.js
+          node --check app/static/receive.js
+          node --check app/static/appearance.js
+          node --check tests/preview_demo.js
+          node tools/test_editor_dates.mjs
       - name: Run offline tests
         run: python -m pytest -q
       - name: Check public release inputs
