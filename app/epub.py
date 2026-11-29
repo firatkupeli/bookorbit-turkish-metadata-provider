@@ -14,7 +14,7 @@ from xml.dom import Node
 
 from defusedxml import ElementTree
 from defusedxml.minidom import parseString
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 from app.text import normalize_isbn
 
@@ -72,9 +72,20 @@ class EpubMetadata(BaseModel):
 
     @field_validator("published_date")
     @classmethod
-    def valid_date(cls, value):
+    def valid_date(cls, value, info: ValidationInfo):
+        # This context is set only after reading the uploaded book on the server.
+        if info.context and info.context.get("preserve_published_date"):
+            return value
+        value = value.strip()
         if not value:
             return value
+        dotted = re.fullmatch(r"([0-9]{1,2})\.([0-9]{1,2})\.([0-9]{4})", value)
+        if dotted:
+            day, month, year = map(int, dotted.groups())
+            try:
+                return datetime(year, month, day).date().isoformat()
+            except ValueError:
+                raise ValueError("Takvimde geçerli bir tarih ve saat girin.") from None
         if re.fullmatch(r"[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?", value):
             parsed = value + {4: "-01-01", 7: "-01", 10: ""}[len(value)]
         elif re.fullmatch(
@@ -86,7 +97,7 @@ class EpubMetadata(BaseModel):
             parsed = value
         else:
             raise ValueError(
-                "YYYY, YYYY-MM, YYYY-MM-DD veya ISO 8601 tarih/saat biçimini kullanın."
+                "GG.AA.YYYY, YYYY, YYYY-MM, YYYY-MM-DD veya ISO 8601 tarih/saat biçimini kullanın."
             )
         try:
             datetime.fromisoformat(parsed)

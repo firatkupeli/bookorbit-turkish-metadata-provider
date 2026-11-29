@@ -1,0 +1,98 @@
+{
+  "version": "0.4.4",
+  "date": "2026-11-29",
+  "status": "NAS-user-acceptance-passed-awaiting-GitHub-CI-and-publication",
+  "baseVersion": "0.4.3",
+  "automatedTests": {
+    "passed": 276,
+    "failed": 0,
+    "warnings": [
+      "Existing Starlette/httpx TestClient deprecation"
+    ]
+  },
+  "sources": {
+    "search": [
+      "kitapyurdu",
+      "kitapsec"
+    ],
+    "legacyLookupOnly": [
+      "1000kitap"
+    ]
+  },
+  "nasTest": {
+    "status": "passed-user-reported",
+    "date": "2026-11-29",
+    "source": "User reported all NAS tests passed",
+    "scope": "Limited user acceptance; individual device/format steps not independently enumerated"
+  },
+  "githubCI": "pending-upload",
+  "ghcrPublished": false,
+  "azureUpdated": false,
+  "physicalKoboTest": "not-independently-confirmed-for-0.4.4",
+  "compatibility": {
+    "providerKey": "turkish-metadata",
+    "providerIds": "preserved",
+    "nasDeployment": "updated-to-0.4.4-user-reported"
+  },
+  "change": "Selected dotted dates become ISO; kept dates are read from the original book.",
+  "ruff": "passed",
+  "javascriptSyntax": "passed",
+  "uvLockCheck": "passed",
+  "publicInputs": "passed",
+  "httpTest": {
+    "healthVersion": "0.4.4",
+    "providerKey": "turkish-metadata",
+    "timestampPreserved": true,
+    "unchangedBookResources": true,
+    "fieldSpecificError": true,
+    "sameOriginGuard": "preserved",
+    "realEditorOptions": "keep-use-invalid-leap-passed-in-node-VM",
+    "dottedDateHTTPRoundtrip": "passed",
+    "internalErrors": 0,
+    "internalWarnings": 0,
+    "existingSmokeTest": "passed"
+  },
+  "kepubIntegration": "real-WASM-conversion-and-existing-KEPUB-detection-passed",
+  "additionalKnownFinding": {
+    "case": "EPUB with cover-image but no cover page",
+    "epubcheckError": "Empty title in the upstream converter's dummy title page",
+    "scope": "Unchanged converter behavior; separate from metadata timestamp fix",
+    "status": "recorded-not-fixed-in-0.4.4",
+    "firstObservedVersion": "0.4.3"
+  },
+  "epubcheck": {
+    "version": "5.4.0",
+    "artifacts": [
+      {
+        "file": "kunye-0.4.4-tarih-denemesi.epub",
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "cd91227672aedbef87f41802f10d41beaed5a52fe3305030244223fc0ebffeb6"
+      },
+      {
+        "file": "tarih-denemesi-duzenlenmis.epub",
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "01cb264c0c48ef27c29cf98e5267c02258d5f56ab9bbc2993206bff46ca0a3c3"
+      },
+      {
+        "file": "tarih-denemesi-duzenlenmis.kepub.epub",
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "8f720c5eb19390e9df0eb7ae33d49a6d7cdedda2337e5db8e22e18a54c281f75"
+      },
+      {
+        "file": "gun-ay-yil-duzenlenmis.epub",
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "7b39fb94ad97ae14e1bc187fdb6ea5ff3877ebe7b211001322c1e3a79a78f418"
+      }
+    ],
+    "scope": "Original generated samples, not the reported Reddit book"
+  },
+  "dockerBuild": "completed-on-NAS-user-reported",
+  "officialBookOrbitConformance": {
+    "status": "not-run-locally",
+    "reason": "Windows Application Control blocks the Go checker; Ubuntu CI retained"
+  }
+}

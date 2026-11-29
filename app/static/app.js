@@ -22,7 +22,7 @@ function metadata(){return Object.fromEntries(fields.map(id=>[id,choices[id].use
 function imageLabel(info){return info?`${info.width} × ${info.height} px · ${info.format==='JPEG'?'JPG':info.format} · ${info.bytes>=1000000?(info.bytes/1000000).toFixed(2)+' MB':Math.max(1,Math.round(info.bytes/1000))+' KB'}`:'Ölçü bilgisi yok';}
 function chosenCover(){return coverCandidate==='manual'?{url:manualUrl,info:manualInfo,hash:manualHash,ready:Boolean(manualCover)}:{url:coverUrl,info:coverInfo,hash:coverHash,ready:Boolean(coverId)};}
 function coverChanged(){return coverUsed&&chosenCover().ready&&(!current?.cover_sha256||current.cover_sha256!==chosenCover().hash);}
-function exportOptions(){return {metadata:metadata(),cover_provider_id:coverUsed&&coverCandidate==='source'?coverId:null,expected_cover_sha256:coverUsed?chosenCover().hash:null,upgrade_epub3:$('upgrade-epub3').checked};}
+function exportOptions(){return {metadata:metadata(),preserve_published_date:!choices.published_date.use,cover_provider_id:coverUsed&&coverCandidate==='source'?coverId:null,expected_cover_sha256:coverUsed?chosenCover().hash:null,upgrade_epub3:$('upgrade-epub3').checked};}
 function fingerprint(){return JSON.stringify({options:exportOptions(),format:$('output-format').value});}
 function invalidate(){prepared=null;$('output-report').hidden=true;renderState();}
 
@@ -51,7 +51,7 @@ function buildRows(){
     const proposed=node('div',undefined,'proposed-value'),input=node(['authors','translators','description'].includes(id)?'textarea':'input');input.id=id;input.setAttribute('aria-label',labels[id]+' · Yeni bilgi');
     input.maxLength=id==='description'?50000:id==='title'||id==='publisher'?1000:id==='isbn'||id==='published_date'?64:id==='language'?50:15050;
     if(input.tagName==='TEXTAREA')input.rows=id==='description'?6:2;else input.type='text';
-    input.placeholder=arrayField(id)?'Her satıra bir kişi':id==='published_date'?'YYYY-AA-GG veya ISO 8601 tarih/saat':id==='language'?'tr veya tr-TR':'Elle düzenleyebilirsin';
+    input.placeholder=arrayField(id)?'Her satıra bir kişi':id==='published_date'?'GG.AA.YYYY veya YYYY-AA-GG':id==='language'?'tr veya tr-TR':'Elle düzenleyebilirsin';
     input.addEventListener('input',()=>{choices[id].manual=true;choices[id].use=true;invalidate();});
     const note=node('p','Bir baskı seç veya bilgiyi elle düzenle.','field-note');note.id='note-'+id;proposed.append(input,note);grid.append(before,proposed);row.append(heading,grid);$('comparison-fields').append(row);
   }
@@ -67,6 +67,7 @@ function renderState(){
     $('keep-'+id).setAttribute('aria-pressed',String(!choice.use));$('use-'+id).setAttribute('aria-pressed',String(choice.use));
     $('use-'+id).disabled=!file||(!choice.offered&&!choice.manual);
     $('note-'+id).textContent=choice.manual?'Elle düzenlendi · '+(choice.use?'Kullan seçili.':'Koru seçili.'):choice.offered?(arrayField(id)?'Her satıra bir kişi · İstersen düzenleyebilirsin.':'Kaynak önerisi · İstersen düzenleyebilirsin.'):selected?'Kaynakta bu alan yok. Elle düzenleyebilirsin.':'Bir baskı seç veya bilgiyi elle düzenle.';
+    if(id==='published_date')$('note-'+id).textContent+=' GG.AA.YYYY tarihleri Kullan seçildiğinde indirmede YYYY-AA-GG biçimine çevrilir.';
   }
   $('difference-count').textContent=String(differences);$('no-differences').hidden=!differenceOnly||visible>0;
   $('show-differences').setAttribute('aria-pressed',String(differenceOnly));$('show-all').setAttribute('aria-pressed',String(!differenceOnly));

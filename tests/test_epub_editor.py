@@ -444,6 +444,185 @@ def test_web_export_reports_specific_invalid_metadata_fields(client, updates, me
     assert "Value error," not in body["message"]
 
 
+@pytest.mark.parametrize("version", ["2.0", "3.0"])
+@pytest.mark.parametrize(
+    ("date", "expected"),
+    [
+        ("27.02.2025", "2025-02-27"),
+        ("3.5.2025", "2025-05-03"),
+        ("01.02.2025", "2025-02-01"),
+        ("29.02.2024", "2024-02-29"),
+        ("29.02.2000", "2000-02-29"),
+        ("01.01.0001", "0001-01-01"),
+        (" 27.02.2025 ", "2025-02-27"),
+    ],
+)
+def test_web_export_normalizes_selected_dotted_date(client, version, date, expected):
+    api, _ = client
+    original = make_epub(version)
+    with EpubDocument(original) as book:
+        metadata = book.metadata_dict()
+    metadata["published_date"] = date
+    result = api.post(
+        "/web/epub/export",
+        files={"file": ("book.epub", original)},
+        data={"options": json.dumps({"metadata": metadata, "preserve_published_date": False})},
+        headers=HEADERS,
+    )
+    assert result.status_code == 200
+    with EpubDocument(result.content) as book:
+        assert book.metadata_dict()["published_date"] == expected
+    before, after = contents(original), contents(result.content)
+    assert all(before[name] == after[name] for name in before if name != "OEBPS/content.opf")
+
+
+@pytest.mark.parametrize(
+    "date",
+    [
+        "31.02.2025",
+        "29.02.2025",
+        "29.02.1900",
+        "00.01.2025",
+        "01.00.2025",
+        "01.13.2025",
+        "32.01.2025",
+        "01.01.0000",
+        "01.02.25",
+        "1/2/2025",
+    ],
+)
+def test_web_export_does_not_guess_or_roll_over_invalid_dates(client, date):
+    api, _ = client
+    original = make_epub()
+    with EpubDocument(original) as book:
+        metadata = book.metadata_dict()
+    metadata["published_date"] = date
+    result = api.post(
+        "/web/epub/export",
+        files={"file": ("book.epub", original)},
+        data={"options": json.dumps({"metadata": metadata, "preserve_published_date": False})},
+        headers=HEADERS,
+    )
+    assert result.status_code == 422
+    assert "Yayın tarihi:" in result.json()["message"]
+
+
+@pytest.mark.parametrize("version", ["2.0", "3.0"])
+@pytest.mark.parametrize("preserve", [True, False])
+def test_keep_and_use_are_distinct_for_an_original_dotted_date(client, version, preserve):
+    api, _ = client
+    entries = contents(make_epub(version))
+    entries["OEBPS/content.opf"] = entries["OEBPS/content.opf"].replace(
+        b"<dc:date>2020-01-01</dc:date>", b"<dc:date>27.02.2025</dc:date>"
+    )
+    original = repack(entries)
+    with EpubDocument(original) as book:
+        metadata = book.metadata_dict()
+    metadata["publisher"] = "Yeni Yayınevi"
+    result = api.post(
+        "/web/epub/export",
+        files={"file": ("book.epub", original)},
+        data={"options": json.dumps({"metadata": metadata, "preserve_published_date": preserve})},
+        headers=HEADERS,
+    )
+    assert result.status_code == 200
+    with EpubDocument(result.content) as book:
+        assert book.metadata_dict()["published_date"] == (
+            "27.02.2025" if preserve else "2025-02-27"
+        )
+        assert book.metadata_dict()["publisher"] == "Yeni Yayınevi"
+
+
+@pytest.mark.parametrize("original_date", ["31.02.2025", "yaklaşık 2025"])
+@pytest.mark.parametrize("preserve", [True, False])
+def test_only_keep_can_retain_unvalidated_original_date(client, original_date, preserve):
+    api, _ = client
+    entries = contents(make_epub())
+    entries["OEBPS/content.opf"] = entries["OEBPS/content.opf"].replace(
+        b"<dc:date>2020-01-01</dc:date>", f"<dc:date>{original_date}</dc:date>".encode()
+    )
+    original = repack(entries)
+    with EpubDocument(original) as book:
+        metadata = book.metadata_dict()
+    result = api.post(
+        "/web/epub/export",
+        files={"file": ("book.epub", original)},
+        data={"options": json.dumps({"metadata": metadata, "preserve_published_date": preserve})},
+        headers=HEADERS,
+    )
+    assert result.status_code == (200 if preserve else 422)
+    if preserve:
+        with EpubDocument(result.content) as book:
+            assert book.metadata_dict()["published_date"] == original_date
+
+
+def test_kept_date_is_read_from_book_not_client_claim(client):
+    api, _ = client
+    original = make_epub()
+    with EpubDocument(original) as book:
+        metadata = book.metadata_dict()
+    metadata["published_date"] = "client supplied date"
+    result = api.post(
+        "/web/epub/export",
+        files={"file": ("book.epub", original)},
+        data={"options": json.dumps({"metadata": metadata, "preserve_published_date": True})},
+        headers=HEADERS,
+    )
+    assert result.status_code == 200
+    with EpubDocument(result.content) as book:
+        assert book.metadata_dict()["published_date"] == "2020-01-01"
+
+
+def test_keep_flag_must_be_boolean_and_does_not_skip_other_validation(client):
+    api, _ = client
+    original = make_epub()
+    with EpubDocument(original) as book:
+        metadata = book.metadata_dict()
+    for options in (
+        {"metadata": metadata, "preserve_published_date": "true"},
+        {"metadata": {**metadata, "language": "tr_TR"}, "preserve_published_date": True},
+        {"metadata": {**metadata, "title": "bad\x00title"}, "preserve_published_date": True},
+    ):
+        result = api.post(
+            "/web/epub/export",
+            files={"file": ("book.epub", original)},
+            data={"options": json.dumps(options)},
+            headers=HEADERS,
+        )
+        assert result.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("original_date", "submitted", "expected"),
+    [
+        ("2020-01-01T00:00:00Z", "2020-01-01T00:00:00Z", "2020-01-01T00:00:00Z"),
+        ("27.02.2025", "27.02.2025", "27.02.2025"),
+        ("2020-01-01", "27.02.2025", "2025-02-27"),
+    ],
+)
+def test_older_clients_retain_unchanged_dates_and_normalize_changed_dates(
+    client, original_date, submitted, expected
+):
+    api, _ = client
+    entries = contents(make_epub())
+    entries["OEBPS/content.opf"] = entries["OEBPS/content.opf"].replace(
+        b"<dc:date>2020-01-01</dc:date>", f"<dc:date>{original_date}</dc:date>".encode()
+    )
+    original = repack(entries)
+    with EpubDocument(original) as book:
+        metadata = book.metadata_dict()
+    metadata["published_date"] = submitted
+    result = api.post(
+        "/web/epub/export",
+        files={"file": ("book.epub", original)},
+        data={"options": json.dumps({"metadata": metadata})},
+        headers=HEADERS,
+    )
+    assert result.status_code == 200
+    with EpubDocument(result.content) as book:
+        assert book.metadata_dict()["published_date"] == expected
+
+
 def test_invalid_xml_and_control_characters_are_user_errors(client):
     api, _ = client
     broken = make_epub(extra={"OEBPS/content.opf": "<package"})

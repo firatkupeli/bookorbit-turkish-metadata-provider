@@ -2,11 +2,10 @@
 
 [Türkçe kurulum ve Field Rules rehberi](README.md)
 
-> **0.4.3 / early beta release candidate.**
-> Valid EPUB publication timestamps retain their original precision and timezone.
-> Metadata errors identify the affected field and explain the correction.
-> Keep/Use, manual covers, EPUB 3 and KEPUB remain available.
-> [Fix details and test plan](docs/METADATA-0.4.3.md).
+> **0.4.4 / early beta release candidate.**
+> Selected day.month.year dates such as `27.02.2025` export as `2025-02-27`.
+> Keep retains the original date. Impossible calendar dates are rejected.
+> [Details and test plan](docs/METADATA-0.4.4.md).
 > The installer reported passing NAS tests; GitHub/GHCR publication is pending.
 
 An independent MIT-licensed Python 3.12 / FastAPI metadata provider and web editor
@@ -19,19 +18,18 @@ with `partial: true`. The web editor also supports single-source searches.
 `/book/1000kitap:<id>` records retain lookup-only compatibility. The provider key
 `turkish-metadata`, API routes, `kitapyurdu:<id>` and `kitapsec:<ISBN-13>` IDs remain compatible.
 
-**Validation:** 239 automated tests, Ruff, JavaScript syntax and dependency lock
-checks passed. New regressions cover preserved publication timestamps, invalid
-calendar values and field-specific validation errors.
-The installer reported that the 0.4.3 NAS update and tests passed. This is limited
-user acceptance; individual format steps and physical devices were not independently
-verified. GitHub CI and image publication are pending as this package is prepared.
-Generated EPUB and KEPUB samples with a cover page passed EPUBCheck 5.4.0
-with zero errors and warnings. A separate converter title-page issue for a
-sample without a cover page is recorded in the [test notes](docs/METADATA-0.4.3.md).
-This workstation has no Docker Engine, so no local Docker runtime test was run.
-Windows Application Control blocks the official checker locally; its Ubuntu CI
-workflow is retained. Earlier 0.4.2 results do not certify this version.
-See [verification record](docs/preview-verification-0.4.3.json) and [changelog](CHANGELOG.md).
+**Validation:** 276 automated tests, Ruff, JavaScript syntax and dependency lock
+checks passed. Coverage includes dotted dates, leap years, Keep/Use and older
+clients. The installer reported that the 0.4.4 NAS update and tests passed.
+This is limited user acceptance; individual device/format steps were not
+independently verified. GitHub CI and image publication are pending as this
+package is prepared. There is no local Docker Engine; the official Go checker
+runs in the retained Ubuntu CI workflow. Generated EPUB and KEPUB samples
+with a cover page passed EPUBCheck 5.4.0 with zero errors and warnings.
+A separate cover-page-less KEPUB issue is recorded in the [test notes](docs/METADATA-0.4.4.md).
+
+Date-entry usability improvements are recorded in the [next-release notes](docs/NEXT-RELEASE.md).
+See [verification record](docs/preview-verification-0.4.4.json) and [changelog](CHANGELOG.md).
 
 ## Source access and content rights
 
@@ -45,7 +43,7 @@ covers project code, not third-party descriptions, metadata or cover art.
 See [source access review](docs/SOURCE_ACCESS.md) and
 [third-party notices](THIRD_PARTY_NOTICES.md).
 
-## Installation — 0.4.3
+## Installation — 0.4.4
 
 Docker Engine and Compose v2 are required. Network/IP fields are supplied by
 the operator; no personal network settings or credentials are included.
@@ -68,13 +66,13 @@ the operator; no personal network settings or credentials are included.
 The service exposes port 8080 to its Docker network. The web editor is at `/`
 on the same service as the BookOrbit API.
 
-### Use the 0.4.3 registry image
+### Use the 0.4.4 registry image
 
-Use this method after the **v0.4.3 Publish container** workflow has succeeded
+Use this method after the **v0.4.4 Publish container** workflow has succeeded
 and its package is Public. Set this value in your own `.env` file:
 
 ```dotenv
-PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.3
+PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.4.4
 ```
 
 Then run:

@@ -1,21 +1,16 @@
-# GitHub yayını ve sonraki sürümler
+# 0.4.4 yayın hazırlığı
 
-> **0.4.3 yayın hazırlığı:** Kullanıcı NAS güncellemesini ve testlerini başarılı
-> bildirdi. Temiz genel dosyalar yüklenip GitHub Tests doğrulanır. Sonra
-> v0.4.3 Pre-release ve Publish container işlemi yapılır. Oturumsuz indirme
-> doğrulandıktan sonra Azure güncellenir.
-> [Sürüm notları taslağı](RELEASE-NOTES-0.4.3.md).
+Kullanıcı NAS güncellemesini ve testlerini başarılı bildirdi. Temiz genel dosyalar
+GitHub'a yüklenip Tests doğrulanır. Sonra v0.4.4 Pre-release ve Publish container
+işlemi yapılır. Oturumsuz indirme kontrolünden sonra Azure güncellenir.
+Bu paket hazırlanırken 0.4.4 CI/imaj yayını henüz yapılmadı.
+Özel NAS ZIP'i, kişisel ağ/IP içeren YAML ve gerçek env GitHub'a yüklenmez.
+[Sürüm notları](RELEASE-NOTES-0.4.4.md), [sonraki sürüm notu](NEXT-RELEASE.md).
 
-## Son doğrulanan yayımlanmış sürüm — 0.4.2
-
-- [v0.4.2 Pre-release](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/releases/tag/v0.4.2)
-- [0.4.2 Tests](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46180702541): başarılı.
-- [0.4.2 Publish container](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46181047197): başarılı.
-
-Bu kayıt 29 Kasım 2026'da gözlenen GitHub durumudur. 0.4.3 CI/imaj yayını
-bu paket hazırlanırken henüz yapılmadı; 0.4.2 sonuçları yeni sürümün yerine geçmez.
-Genel kurulum [Türkçe](../README.md), [English](../README.en.md) ve
-[Synology rehberindedir](SYNOLOGY.md). Kişisel NAS ZIP'i GitHub'a yüklenmez.
+Son doğrulanan yayımlanmış sürüm 0.4.3:
+[Tests](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46263527421),
+[Publish container](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46263861409).
+Bu önceki sonuçlar 0.4.4'ün testi yerine geçmez.
 
 ## Kaynak paketi oluşturma
 

@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import zipfile
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote, urlsplit
 from xml.etree.ElementTree import ParseError
 from xml.parsers.expat import ExpatError
@@ -82,7 +83,8 @@ def export_validation_message(error):
 
 class ExportOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    metadata: EpubMetadata
+    metadata: dict[str, Any]
+    preserve_published_date: StrictBool | None = None
     cover_provider_id: str | None = Field(
         default=None,
         pattern=r"^(?:kitapyurdu:[1-9][0-9]{0,11}|kitapsec:[0-9]{13})$",
@@ -296,6 +298,22 @@ def install_web(app, authorize):
             content, raw_options, input_name, manual_cover = await upload(request)
             try:
                 options = ExportOptions.model_validate_json(raw_options) if writing else None
+
+                def validate_metadata():
+                    data = dict(options.metadata)
+                    context = None
+                    if options.preserve_published_date is not False:
+                        with EpubDocument(content) as original:
+                            original_date = original.metadata_dict()["published_date"]
+                        if (
+                            options.preserve_published_date
+                            or data.get("published_date") == original_date
+                        ):
+                            data["published_date"] = original_date
+                            context = {"preserve_published_date": True}
+                    return EpubMetadata.model_validate(data, context=context)
+
+                metadata = await run_in_threadpool(validate_metadata) if options else None
                 if manual_cover is not None and (not options or options.cover_provider_id):
                     raise EpubError("Tek bir kapak kaynağı seçin.")
                 if manual_cover is not None:
@@ -319,9 +337,7 @@ def install_web(app, authorize):
                     with EpubDocument(content) as book:
                         if options:
                             return (
-                                book.write(
-                                    options.metadata, cover, upgrade_epub3=options.upgrade_epub3
-                                ),
+                                book.write(metadata, cover, upgrade_epub3=options.upgrade_epub3),
                                 kepub_filename(input_name) or book.has_kepub_markup(),
                             )
                         cover_item = book.current_cover()
@@ -367,7 +383,7 @@ def install_web(app, authorize):
                 raise EpubError("EPUB okunamadı veya desteklenmeyen bir yapı içeriyor.") from None
         if writing:
             result, is_kepub = result
-            title = options.metadata.title
+            title = metadata.title
             filename = (
                 "".join(c for c in title if c.isalnum() or c in " -_").strip()[:100] or "kitap"
             )

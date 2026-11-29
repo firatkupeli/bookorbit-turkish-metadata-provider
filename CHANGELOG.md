@@ -1,5 +1,15 @@
 # Sürüm notları
 
+## 0.4.4 — Gün.ay.yıl tarih desteği / erken beta yayın adayı
+
+- Kullan seçilen GG.AA.YYYY ve G.A.YYYY yayın tarihleri takvim denetiminden sonra
+  YYYY-MM-DD biçimine çevrilir. 27.02.2025 ve 3.5.2025 desteklenir.
+- Koru seçimi özgün tarihi aynen tutar; kaynak değeri sunucuda yüklenen EPUB'dan alınır.
+- Geçersiz gün/ay, artık yıl hatası ve iki basamaklı yıl tahmin edilmez.
+- Eski ISO tarih/saat, kapak, EPUB 3, KEPUB ve BookOrbit iş akışı korunur.
+- 276 otomatik test geçti. Kullanıcı NAS testlerini başarılı bildirdi.
+  GitHub CI ve imaj yayını bu paket hazırlanırken bekleniyor.
+
 ## 0.4.3 — Metadata tarih uyumluluğu / erken beta yayın adayı
 
 - EPUB yayın tarihi saat, kesirli saniye ve saat dilimi içerdiğinde dışa aktarma
