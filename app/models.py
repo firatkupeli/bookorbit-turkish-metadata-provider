@@ -3,6 +3,11 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class Series(BaseModel):
+    series: str = Field(min_length=1, max_length=1000)
+    sequence: str = Field(default="", max_length=64)
+
+
 class Book(BaseModel):
     """Wire names are the BookOrbit contract, not its field-rule names."""
 
@@ -22,6 +27,7 @@ class Book(BaseModel):
     url: str
     # Extension: BookOrbit currently ignores this field.
     translators: list[str] = Field(default_factory=list)
+    series: list[Series] = Field(default_factory=list, max_length=20)
 
 
 class SearchResult(BaseModel):

@@ -44,6 +44,8 @@ def export_validation_message(error):
         "authors": "Yazarlar",
         "translators": "Çevirmenler",
         "publisher": "Yayınevi",
+        "series_name": "Seri adı",
+        "series_index": "Seri no",
         "isbn": "ISBN",
         "published_date": "Yayın tarihi",
         "language": "Dil kodu",
@@ -89,7 +91,7 @@ class ExportOptions(BaseModel):
     preserve_published_date: StrictBool | None = None
     cover_provider_id: str | None = Field(
         default=None,
-        pattern=r"^(?:kitapyurdu:[1-9][0-9]{0,11}|kitapsec:[0-9]{13})$",
+        pattern=r"^(?:kitapyurdu:[1-9][0-9]{0,11}|kitapsec:[0-9]{13}|babil:[A-Za-z0-9_-]{22})$",
     )
     upgrade_epub3: StrictBool = False
     expected_cover_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
@@ -219,7 +221,7 @@ def install_web(app, authorize):
     )
     async def web_search(
         request: Request,
-        source: str = Query("kitapyurdu", pattern="^(kitapyurdu|kitapsec|all)$"),
+        source: str = Query("kitapyurdu", pattern="^(kitapyurdu|kitapsec|babil|all)$"),
         query: str = Query("", max_length=500),
         author: str = Query("", max_length=300),
         isbn: str = Query("", max_length=64),
@@ -313,7 +315,11 @@ def install_web(app, authorize):
 
                 def validate_metadata():
                     data = dict(options.metadata)
-                    context = None
+                    with EpubDocument(content) as original:
+                        series = original.metadata_dict()
+                    context = {key: series[key] for key in ("series_name", "series_index")}
+                    for key in ("series_name", "series_index"):
+                        data.setdefault(key, series[key])
                     if options.preserve_published_date is not False:
                         with EpubDocument(content) as original:
                             original_date = original.metadata_dict()["published_date"]
@@ -322,7 +328,7 @@ def install_web(app, authorize):
                             or data.get("published_date") == original_date
                         ):
                             data["published_date"] = original_date
-                            context = {"preserve_published_date": True}
+                            context["preserve_published_date"] = True
                     return EpubMetadata.model_validate(data, context=context)
 
                 metadata = await run_in_threadpool(validate_metadata) if options else None

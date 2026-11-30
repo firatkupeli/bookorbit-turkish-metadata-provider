@@ -1,18 +1,16 @@
-# 0.6.0 yayın hazırlığı
+# 0.7.0 yayın hazırlığı
 
-Kullanıcı NAS güncellemesini ve kendi testlerini başarılı bildirdi. Kabul edilen
-çalışma kodu değiştirilmeden temiz GitHub paketi hazırlandı; yalnız yayın belgeleri
-yenilendi. Gerçek Kindle cihazı ile teslim testi henüz doğrulanmadı.
-Önce kaynaklar, env örnekleri ve test.yml yüklenir. Son commit için Tests başarılı
-olduktan sonra v0.6.0 etiketiyle Pre-release hazırlanır. Publish container içindeki
-verify/test ve publish başarılı olmalı; ardından GHCR 0.6.0 oturumsuz indirme
-denenir. Azure güncellemesi en son yapılır. Eski etiketler taşınmaz.
+Kullanıcı Babil dışındaki NAS testlerinin geçtiğini bildirdi. Babil deneysel ve
+NAS hatasının nedeni belirsizdir. Çalışma kodu NAS test ZIP'iyle birebir tutuldu.
+Yalnız yayın belgeleri güncellendi; NAS ZIP'i ve önizleme kaynakları değiştirilmedi.
 
-Bu paket hazırlanırken GitHub main ve son yayımlanan sürüm 0.4.4'tür. 0.5.0 yalnız
-NAS adayında denendi; araya ayrı bir GitHub sürümü çıkarmak gerekmez.
-0.6.0 CI/imaj yayını ve oturumsuz indirme henüz yapılmadı. Özel NAS ZIP'i,
-kişisel Compose ve gerçek .env GitHub'a yüklenmez.
-[Sürüm notları](RELEASE-NOTES-0.6.0.md) · [Gönderim kurulumu](SENDING-0.6.0.md).
+Önce github-upload içeriği mevcut depo köküne yüklenir. Gerçek .env veya NAS'a
+özel Compose yüklenmez. Güncel main'e göre .github dosyaları değişmediyse tekrar
+yüklemek gerekmez; Python testleri yeni tests/ dosyalarını kendisi keşfeder.
+Son commit'in Tests işlemi geçtikten sonra v0.7.0 / Target main ile Pre-release
+hazırlanır. Publish container içinde verify/test ve publish başarılı olmalı;
+ardından GHCR 0.7.0 oturumsuz çekimi doğrulanır. Azure en son güncellenir.
+Eski etiketler taşınmaz. [Sürüm notları](RELEASE-NOTES-0.7.0.md).
 
 ## Kaynak paketi oluşturma
 

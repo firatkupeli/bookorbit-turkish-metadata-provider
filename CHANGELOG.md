@@ -1,5 +1,17 @@
 # Sürüm notları
 
+## 0.7.0 — NAS-tested release candidate (Babil unresolved)
+
+- Experimental Babil storefront search and restart-safe edition lookup.
+- Series name/number in EPUB 2/3 and Keep/Use editing.
+- Separate email-to-self and Kindle delivery with server-side target validation.
+- Accessible sun and A/A buttons; compact /k screen and collapsible help.
+- Numbered Turkish/English setup and standalone quick-start Compose.
+- Longest-match robots rules, including query-path restrictions.
+
+Babil did not work in the installer’s NAS test; the cause is undetermined.
+Other NAS tests were reported successful. Runtime code remains identical.
+
 ## 0.6.0 — NAS-tested release candidate
 
 - `/k` serves the Kobo receiver directly; `/receive` remains available.

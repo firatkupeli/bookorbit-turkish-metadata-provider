@@ -1,158 +1,201 @@
 # Künye — EPUB & KEPUB Workshop
 
-[Türkçe kurulum ve Field Rules rehberi](README.md)
+[Türkçe](README.md)
 
-> **0.6.0 / early beta release candidate.** Code/QR reader transfer with short `/k`
-> path, per-file single-use email codes through optional Gmail SMTP, light/dark
-> blue themes and larger text. Date editing includes examples, a calendar and
-> original timestamp details. [Delivery setup](docs/SENDING-0.6.0.md) (Turkish).
+Upload a book, find its edition, choose **Keep / Use** for each field, then
+download an edited EPUB or Kobo KEPUB. Also works as a BookOrbit metadata provider.
 
-An independent MIT-licensed Python 3.12 / FastAPI metadata provider and web editor
-for BookOrbit. This is not an official product of BookOrbit or the metadata sources.
+**0.7.0 / early beta release candidate:** Babil, series name/number, separate
+email and Kindle flows, sun and A/A buttons, and a compact Kobo `/k` page.
+[Release notes](docs/RELEASE-NOTES-0.7.0.md).
 
-New searches query **Kitapyurdu** and experimental **Kitapseç** within a shared
-deadline, interleaving ranked results. Available matches return with `partial: true`
-when a source fails. The web editor also supports single-source searches.
-1000Kitap remains lookup-only for previously saved records. The provider key
-`turkish-metadata`, API routes, `kitapyurdu:<id>` and `kitapsec:<ISBN-13>` remain compatible.
+**Babil is experimental:** one local live search/cover check passed, but the
+installer reported Babil did not work on the NAS. The cause is undetermined
+without an error response; an IP ban has not been confirmed. Other NAS tests
+were reported successful. Kitapyurdu, Kitapseç and manual editing remain available.
 
-**Validation:** 330 local automated tests, Ruff, JavaScript syntax, editor date
-serialization and dependency-lock checks passed. The installer reported a successful
-0.6.0 NAS update and tests. Runtime sources match that NAS bundle. This is limited
-user acceptance; delivery to a physical Kindle and physical ARM64 testing remain
-unverified. **0.6.0 GitHub CI and image publication are pending as this package is
-prepared.** The official API checker and container checks run in Ubuntu CI.
-See [verification record](docs/preview-verification-0.6.0.json) and [changelog](CHANGELOG.md).
+**Validation:** 364 local automated tests passed. Runtime files match the NAS
+test bundle. GitHub Tests, the new image publication and real Kindle delivery
+need separate verification. [Test scope](docs/publication-verification-0.7.0.json).
 
-## Source access and content rights
+## 1. Prerequisites
 
-This is an HTML adapter, not a client for an official Kitapyurdu metadata API.
-Only observed search/product HTML routes and cover URLs are used. The adapter
-checks robots.txt during operation and does not bypass access controls.
+Docker Engine/Desktop with Docker Compose v2, 256 MiB container memory, and
+internet access to the selected catalog. BookOrbit is optional for the web editor.
+Source access may differ between home and cloud IP addresses.
 
-Explicit permission for automated metadata access, content reuse or redistribution
-has **not been verified**. robots.txt does not grant these rights. The MIT license
-covers project code, not third-party descriptions, metadata or cover art.
-See [source access review](docs/SOURCE_ACCESS.md) and
-[third-party notices](THIRD_PARTY_NOTICES.md).
+## 2. Quick start — web editor
 
-## Installation — 0.6.0
-
-Docker Engine and Compose v2 are required. Network/IP fields are supplied by
-the operator; no personal network settings or credentials are included.
-
-### Build from source
-
-1. Extract the source files into one directory; `Dockerfile`, `app` and
-   `main.py` must share the same root.
-2. Copy `.env.example` to `.env`.
-3. Fill the empty `BOOKORBIT_NETWORK` field with an existing Docker network
-   reachable from the BookOrbit server container.
-4. Leave `PROVIDER_IMAGE` empty and run:
+1. Download and extract your version’s source ZIP from
+   [Releases](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/releases).
+   If the tag is not available yet, use **Code → Download ZIP** on the repository page.
+   Open a terminal in the directory containing `Dockerfile` and `compose.quickstart.yaml`.
+2. Start:
 
    ```sh
-   docker compose config --quiet
-   docker compose up -d --build
-   docker compose ps
+   docker compose -f compose.quickstart.yaml up -d --build
    ```
 
-The service exposes port 8080 to its Docker network. The web editor is at `/`
-on the same service as the BookOrbit API.
+3. Check:
 
-### Use the 0.6.0 registry image
+   ```sh
+   curl -fsS http://127.0.0.1:8080/healthz
+   ```
 
-Use this method after the **v0.6.0 Publish container** workflow has succeeded
-and its package is Public. Set this value in your own `.env` file:
+4. Open **http://localhost:8080**, upload an EPUB/KEPUB, find an edition, choose
+   fields to use, and download. Your original file is preserved.
+
+The default binding is local to this computer. To access another server/NAS,
+create `.env` in this directory:
 
 ```dotenv
-PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.6.0
+KUNYE_BIND_IP=0.0.0.0
+KUNYE_PORT=8080
 ```
 
-Then run:
+Run the start command again, then open `http://YOUR_SERVER:8080`. Use your
+existing HTTPS reverse proxy for external access. SMTP secrets remain server-side.
+
+## 3. Connect BookOrbit
+
+**When updating an existing deployment, keep its Compose file, network, fixed
+IP, and saved provider URL.** The quick-start file does not replace a macvlan setup.
+
+For a new installation sharing BookOrbit’s Docker network:
+
+1. Copy `.env.example` to `.env`.
+2. Set `BOOKORBIT_NETWORK=YOUR_EXISTING_DOCKER_NETWORK`.
+3. Run:
+
+   ```sh
+   docker compose -f compose.yaml up -d --build
+   ```
+
+4. In BookOrbit → Settings → Metadata → Providers → **Add provider**, enter
+   `http://turkish-metadata:8080`. If AUTH_TOKEN is set, supply the same token.
+   Enable the provider; select Field Rules separately for automatic use.
+
+The provider key **turkish-metadata**, endpoints, and existing edition IDs stay
+compatible. BookOrbit searches Kitapyurdu, Kitapseç, and Babil together; the web
+editor also allows a single source. Results from working sources remain available
+when another source fails. Babil is experimental; sequence numbers are not inferred.
+
+For a new Synology fixed-IP setup, copy `.env.synology.example` to `.env`, set
+`BOOKORBIT_NETWORK` and `PROVIDER_IPV4_ADDRESS` to your own existing network and an
+unused IP, then create the project using `compose.synology.yaml`. Open
+`http://YOUR_ASSIGNED_IP:8080`. [Synology guide](docs/SYNOLOGY.md).
+
+Keep only one automatically selected Compose file per project or always pass
+`-f`. Duplicate `compose.yaml` / `docker-compose.yml` files may select the wrong
+configuration. Reusing a container name in a second project causes a name conflict.
+
+## 4. Edit the book
+
+- **Series name / number:** enter a name and optional number such as `1`, `2`, or
+  `1.5`. Keep preserves existing metadata. EPUB 2 uses Calibre series metadata;
+  EPUB 3 also uses collection/group-position metadata. Other collections survive.
+- **Date:** use `27.02.2025`, `2025-02-27`, `2025-02`, `2025`, or the calendar.
+  Keep preserves the original timestamp and timezone.
+- **Cover:** select the catalog image or upload JPG/PNG up to 5 MiB. Pixel sizes
+  are displayed. The existing cover page is updated.
+- **Format:** preserve EPUB/KEPUB, convert EPUB to Kobo KEPUB, or optionally
+  upgrade to EPUB 3. Review the book-check report before downloading.
+- The sun button switches light/dark themes; the small/large A button changes
+  font size. Preferences persist in this browser.
+
+## 5. Send to Kobo
+
+1. Open your Künye address followed by **`/k`** in the Kobo browser.
+2. Scan its QR with your phone or enter the code in the editor’s Kobo section.
+3. Choose the download format; select **Kobo KEPUB** if desired, then send.
+4. Tap the book’s download link on Kobo.
+
+The session lasts 10 minutes. Temporary files are deleted on expiry or session
+closure. `/receive` remains an alias. This is browser download, not cloud sync.
+The reader must be able to reach your Künye server.
+
+## 6. Gmail and one-time email codes
+
+Enable Google two-step verification and create a Google [app password](https://support.google.com/accounts/answer/185833).
+Add the following to your private `.env`; keep all existing unrelated settings:
+
+```dotenv
+MAIL_ENABLED=true
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_STARTTLS=true
+SMTP_USERNAME=your-address@gmail.com
+SMTP_PASSWORD=YOUR_GOOGLE_APP_PASSWORD
+SMTP_FROM=your-address@gmail.com
+MAIL_CODE_ENABLED=true
+MAIL_DAILY_LIMIT=20
+```
+
+Do not upload `.env` to GitHub. Recreate using your actual Compose file:
 
 ```sh
-docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build
-docker compose ps
+docker compose -f compose.quickstart.yaml up -d --force-recreate
 ```
 
-A published Public image can be pulled without GHCR login or a personal token.
-The general Compose file uses native architecture. The optional
-[Synology macvlan example](docs/SYNOLOGY.md) targets DS224+ / amd64 and requires
-the operator's own existing network and unused static IP. Keep only the
-selected configuration as `docker-compose.yml` in the NAS installation copy.
-The publishing workflow targets amd64/arm64; physical ARM64 runtime testing
-has not been performed.
+Use `-f compose.yaml` for the shared-network install, or your existing Synology
+project file. A restart alone does not load changed environment variables.
 
-## Connect to BookOrbit
+- **Email me:** enter one readable email address. Both the code and the edited
+  attachment go there.
+- **Send to Kindle:** enter a readable verification email and your Amazon
+  `@kindle.com` target. Add the configured SMTP sender to Amazon’s **Approved
+  Personal Document E-mail List**. Send standard EPUB, not KEPUB. SMTP acceptance
+  does not confirm physical Kindle delivery.
+- Each code binds one file and target. Changing selections, file, or destination
+  requires a new code. Codes expire after 10 minutes and allow five wrong attempts.
+- The default daily limit of 20 counts both code messages and book messages.
+  Owner-key sending remains a separate optional feature.
 
-In BookOrbit, add an external provider at `http://turkish-metadata:8080`
-on the shared Docker network. For macvlan, use the static IP chosen for
-your own installation with port 8080.
+## 7. Update and troubleshoot
 
-Enable **Allow private address** and use a timeout of at least 15 seconds.
-Leave Authorization empty unless you set `AUTH_TOKEN`; then enter
-`Bearer <your-token>`. Test the connection and review the correct ISBN/edition
-in a manual single-book search before configuring automatic metadata.
+Put updated source files in the existing directory. Keep your private `.env`
+and Compose network/IP settings, then use your actual Compose filename:
 
-## Fields and matching
+```sh
+docker compose -f compose.quickstart.yaml up -d --build
+docker compose -f compose.quickstart.yaml logs --tail=50
+docker compose -f compose.quickstart.yaml stop
+```
 
-Supported: title, authors, Turkish description, cover, publisher, publication
-date/year, page count, source language, ISBN-13 and ISBN-10.
-`translators` is an extension that BookOrbit currently does not import.
-Subtitle, first publication, series, genres, ratings and audiobook fields
-are not advertised.
+**After** the v0.7.0 Publish container workflow succeeds, set `.env` `PROVIDER_IMAGE` to
+`ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.7.0`, run
+`docker compose -f compose.quickstart.yaml pull`, then
+`docker compose -f compose.quickstart.yaml up -d --no-build`.
 
-Search accepts title, author and ISBN. Supplied ISBNs require an exact match.
-Without ISBN, known different authors are excluded before and after detail
-lookup. The source's ISBN index is incomplete: send title and author alongside
-ISBN for a cold cache. An invalid ISBN falls back to supplied title/author text;
-invalid ISBN-only requests return 400. Without ISBN, author aliases in another
-language may not match; use a validated ISBN in that case. Missing data is
-omitted, never fabricated.
+| Symptom | First check |
+| --- | --- |
+| Port already used | Change KUNYE_PORT; retain the correct reverse-proxy target |
+| Source 403/406 | Try another source or edit manually; access controls are respected |
+| Partial results | Use available results or retry later |
+| Mail disabled | Check .env, MAIL_ENABLED/MAIL_CODE_ENABLED, then recreate |
+| Code arrived but no book | Recipient, spam, SMTP Sent folder, Amazon sender approval |
+| Old interface | Hard refresh the page |
+| Container name conflict | Inspect the old project using that name |
 
-For automatic metadata, add the provider first in **Field Rules** for supported
-fields. Start with **Fill gaps** to preserve existing values. For Description,
-**If provided** can replace an existing description with the Turkish result.
-Review a single-book Auto-fill result before saving or applying changes broadly.
+## Sources, API and development
 
-## Reader and email delivery
+Kitapyurdu and Kitapseç use their public HTML pages. Babil uses the anonymous
+catalog endpoints observed in its own website. Robots rules use the most specific
+matching path, and requests are paced. 1000Kitap remains lookup-only for saved IDs.
+Content-reuse permission has not been verified; MIT covers project code.
+[Source review](docs/SOURCE_ACCESS.md) · [Babil review](docs/BABIL.md).
 
-Open this installation's `/k` page in the Kobo browser (`/receive` remains valid).
-Enter its code in the editor or scan its QR with a phone. Choose Kobo KEPUB output
-if desired, send, then tap the reader's download link. One session receives one
-book and expires after 10 minutes; this does not synchronize a Kobo cloud library.
+API: `/healthz`, `/provider/info`, `/search`, `/book/{id}`. Wire fields include
+`title`, `authors`, `description`, `cover`, `publisher`, `pages`, `languageCode`,
+`publishedYear`, `publishedDate`, `isbn13`/`isbn10`, and source-provided `series`.
+`translators` is a separate extension. ISBN matching is exact; missing data is not
+invented. [Conformance checker](tools/conformance/main.go).
 
-Email is opt-in. Configure your server's SMTP credentials in your own `.env`, then
-enable `MAIL_ENABLED=true` and `MAIL_CODE_ENABLED=true`. For normal email, enter
-the same address in both fields. For Kindle, use a readable normal inbox for the
-code and the device's `@kindle.com` address for the attachment. Approve the server's
-sender address in the Amazon account. Verification of the normal inbox does not
-prove ownership of a separate Kindle address.
+```sh
+python -m pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest -q
+ruff check .
+python tools/prepare_release.py --check-only
+```
 
-A six-digit code expires in 10 minutes, locks after five wrong attempts, and
-authorizes one prepared file and one SMTP attempt. File/selection/recipient changes
-require a new code. Wait at least 60 seconds for another code. `MAIL_DAILY_LIMIT=20`
-shares a 24-hour budget across codes and attachments; counters reset on restart.
-The owner key is not needed for this flow. Existing provider auth and recipient
-allowlists remain enforced. SMTP acceptance does not confirm device delivery.
-Email accepts standard EPUB attachments up to 17 MiB and rejects KEPUB inputs.
-See [delivery setup](docs/SENDING-0.6.0.md) (Turkish).
-
-Light/dark blue themes and larger text are available in the appearance controls.
-Date examples and a calendar help editing; Keep preserves original timestamps.
-
-## Operation and development
-
-In-memory bounded cache, source pacing, request deadlines, API throttling,
-UTF-8, non-root/read-only container, one worker and 256 MiB memory limit.
-Settings are in `.env.example`; the EPUB web editor is at `/`.
-`/healthz` checks process health, `/docs` provides interactive API documentation.
-
-[Development / offline tests](CONTRIBUTING.md) ·
-[Security](SECURITY.md) · [Publishing](docs/PUBLISHING.md) ·
-[Changelog](CHANGELOG.md)
-
-[MIT license](LICENSE) for project code. This project is not affiliated with
-or endorsed by BookOrbit or Kitapyurdu.
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md).

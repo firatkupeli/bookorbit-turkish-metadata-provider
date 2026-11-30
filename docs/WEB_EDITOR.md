@@ -1,5 +1,6 @@
-> Güncel sürüm: 0.6.0. Gönderim ve tema için [README](../README.md) ve
-> [gönderim rehberine](SENDING-0.6.0.md) bakın.
+> Güncel kurulum ve 0.7.0 değişiklikleri için [README](../README.md) ve
+> [sürüm notlarına](RELEASE-NOTES-0.7.0.md) bakın. Aşağıdaki eski adımlarda
+> sürüm etiketini kullandığınız yayımlanmış sürüme göre seçin.
 
 # EPUB web düzenleyicisi — 0.2.0 geliştirme notları
 

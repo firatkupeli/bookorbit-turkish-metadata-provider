@@ -15,7 +15,7 @@
     if(turn!==generation||!receiver)return;
     request('GET','/web/reader/poll',function(ok,data,status){
       if(turn!==generation)return;
-      if(!ok){text('status',status===404?'Oturumun süresi doldu. Yeni kod oluştur.':'Bağlantı bekleniyor. Yeniden deneniyor…');if(status===404){receiver='';text('expiry','');return;}}
+      if(!ok){text('status',status===404?'Oturumun süresi doldu. Yeni kod oluştur.':'Bağlantı bekleniyor. Yeniden deneniyor…');if(status===404){receiver='';text('expiry','');text('code','------');el('qr').hidden=true;el('book').textContent='Yeni kod oluşturarak tekrar kitap alabilirsin.';return;}}
       else {
         text('expiry','Kalan süre: '+Math.ceil(data.expires_in/60)+' dakika');
         if(data.file){
@@ -44,5 +44,6 @@
   }
   el('renew').onclick=function(){close(start);};
   el('close').onclick=function(){close(function(){text('code','------');text('status','Oturum kapatıldı. Dosya silindi.');text('expiry','');el('book').textContent='Yeni kod oluşturarak tekrar kitap alabilirsin.';el('qr').hidden=true;});};
+  el('help-toggle').onclick=function(){var open=el('help').hidden;el('help').hidden=!open;this.setAttribute('aria-expanded',String(open));};
   start();
 })();

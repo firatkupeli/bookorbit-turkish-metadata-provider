@@ -119,6 +119,7 @@ def test_removed_source_keeps_saved_lookup_but_never_participates_in_search():
         assert list(api.app.state.service.registry.sources) == [
             "kitapyurdu",
             "kitapsec",
+            "babil",
         ]
         assert api.get("/provider/info").json()["key"] == "turkish-metadata"
         image = api.get("/web/cover/1000kitap:488817", headers=HEADERS)

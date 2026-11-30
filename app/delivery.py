@@ -486,7 +486,18 @@ def install_delivery(app, authorize, web_guard, upload, static, operation_lock):
             raise EpubError(
                 "Kodu okuyabildiğin normal bir e-posta adresi gir; Kindle adresi yazma."
             )
-        recipient = mailer.recipient(options.get("recipient"))
+        target = options.get("recipient")
+        mode = options.get("mode")
+        if mode == "email":
+            if target not in (None, "", email):
+                raise EpubError("E-postama gönder seçeneğinde alıcı, doğrulama adresidir.")
+            target = email
+        elif mode == "kindle":
+            if not address(target) or not target.lower().endswith("@kindle.com"):
+                raise EpubError("Kindle adresi @kindle.com ile bitmeli.")
+        elif mode is not None:
+            raise EpubError("E-postama gönder veya Kindle’a gönder seçin.")
+        recipient = mailer.recipient(target)
         if not recipient.lower().endswith("@kindle.com") and recipient != email:
             raise EpubError("Normal e-posta gönderiminde alıcı, doğrulama adresiyle aynı olmalı.")
         return email, recipient

@@ -1,0 +1,20 @@
+{
+  "version": "0.7.0",
+  "stage": "NAS-user-tested-except-Babil-awaiting-GitHub-upload",
+  "localTestsPassed": 364,
+  "nasAcceptance": {
+    "otherTests": "passed-user-reported",
+    "babil": "failed-user-reported",
+    "babilCause": "undetermined-no-error-response",
+    "ipBanConfirmed": false
+  },
+  "runtimeMatchesAcceptedNAS": true,
+  "runtimeChangedForPublication": false,
+  "githubCI": "pending-upload",
+  "imagePublication": "pending",
+  "anonymousImagePull": "pending",
+  "azureUpdate": "pending",
+  "physicalKindleDelivery": "not-verified",
+  "physicalARM64": "not-tested",
+  "localPreviewEvidence": "preview-verification-0.7.0.json"
+}

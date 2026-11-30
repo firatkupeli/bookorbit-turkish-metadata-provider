@@ -1,13 +1,13 @@
 # Sonraki çalışma notları
 
-29 Kasım 2026. 0.6.0 NAS güncellemesi kullanıcı tarafından başarılı bildirildi.
-`/k`, kod/QR aktarımı, okunaklı tema ve dosya başına e-posta kodu 0.6.0'a dahildir.
+0.7.0: Kullanıcı Babil dışındaki NAS testlerinin geçtiğini bildirdi. Yayın paketi
+kabul edilen çalışma kodunu değiştirmeden hazırlanıyor.
 
-- Normal e-postada aynı adresi iki defa yazma gereksinimini azaltmak için ayrı
-  E-postama gönder / Kindle'a gönder seçenekleri değerlendirilebilir. Bu 0.6.0'da
-  uygulanmadı. Mevcut iki alanın anlamı gönderim rehberinde açıklanır.
-- Gerçek Kindle cihaz teslimi ayrı bir kullanıcıyla doğrulanacak.
-- EPUB 2 → KEPUB sıkı EPUBCheck nitelik uyumu ve kapak sayfasız dosyada yardımcı
-  başlığın boş olması bulguları ayrı incelenecek.
+- Babil NAS sorunu: HTTP durum kodu ve uygulama hata kodu olmadan neden bilinmiyor.
+  IP engeli doğrulanmadı; tanı ve düzeltme sonraki çalışmaya bırakıldı.
+- Gerçek Kindle cihaz teslimi ve fiziksel ARM64 çalışma testi doğrulanacak.
+- Önceki EPUB 2 → KEPUB sıkı EPUBCheck / yardımcı başlık bulguları ayrıca incelenecek.
+- 0.7.0 GitHub Tests ve Publish container tamamlanınca oturumsuz GHCR çekimi
+  doğrulanacak; Azure güncellemesi ondan sonra yapılacak.
 
-Mevcut ağ, port, sağlayıcı kimliği ve BookOrbit bağlantısını koruma ilkesi sürer.
+Mevcut NAS ağ, IP ve BookOrbit bağlantısı korunur.

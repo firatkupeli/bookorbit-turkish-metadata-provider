@@ -173,6 +173,11 @@ def upgrade_metadata(book):
             node.removeAttributeNS(OPF, "event")
     book.package.setAttribute("version", "3.0")
     book.version = "3.0"
+    from app.epub_series import primary_series, read_series, write_series
+
+    series = read_series(book)
+    if series["series_name"] and primary_series(book) is None:
+        write_series(book, series["series_name"], series["series_index"])
 
 
 def synchronize_ncx_identity(book, added):

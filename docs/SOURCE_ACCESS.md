@@ -1,5 +1,8 @@
 # Kitapyurdu erişim incelemesi
 
+0.7.0 Babil kaynağı için ayrı [Babil incelemesi](BABIL.md) bulunur.
+Bu dosyanın aşağıdaki tarihli kayıtları Kitapyurdu incelemesine aittir.
+
 İnceleme: 27 Kasım 2026. Bu kayıt o gün doğrulanan yöntemi açıklar; koşulların
 değişmeyeceğine veya bir içerik kullanım izni bulunduğuna ilişkin beyan değildir.
 

@@ -162,7 +162,7 @@ def test_failures_are_not_empty_or_cached():
             response = client.get("/search?query=private-title")
             assert response.status_code == 502
             assert response.json() == {"error": "source_search_markup_changed"}
-    assert attempts == {"www.kitapyurdu.com": 2, "www.kitapsec.com": 2}
+    assert attempts == {"www.kitapyurdu.com": 2, "www.kitapsec.com": 2, "babil.com": 2}
 
 
 def test_turkish_query_is_utf8_and_never_sent_as_credentials(client):

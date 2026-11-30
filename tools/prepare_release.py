@@ -31,6 +31,7 @@ ROOT_FILES = (
     "THIRD_PARTY_NOTICES.md",
     "compose.yaml",
     "compose.synology.yaml",
+    "compose.quickstart.yaml",
     "main.py",
     "pyproject.toml",
     "requirements.txt",

@@ -1,9 +1,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let rawDate='',delivery={reader:false,mail:false,mail_codes:false,mail_preview:false,loaded:false};
-const fields = ['title','authors','translators','publisher','isbn','published_date','language','description'];
-const labels = {title:'Kitap adı',authors:'Yazarlar',translators:'Çevirmenler',publisher:'Yayınevi',isbn:'ISBN',published_date:'Yayın tarihi',language:'Dil',description:'Açıklama'};
-const sourceNames = {kitapyurdu:'Kitapyurdu',kitapsec:'Kitapseç',all:'Tüm kaynaklar'};
+const fields = ['title','authors','translators','publisher','series_name','series_index','isbn','published_date','language','description'];
+const labels = {title:'Kitap adı',authors:'Yazarlar',translators:'Çevirmenler',publisher:'Yayınevi',series_name:'Seri adı',series_index:'Seri no',isbn:'ISBN',published_date:'Yayın tarihi',language:'Dil',description:'Açıklama'};
+const sourceNames = {kitapyurdu:'Kitapyurdu',kitapsec:'Kitapseç',babil:'Babil',all:'Tüm kaynaklar'};
+let mailMode='email';
 let codeJob=null,codeRequest=null,codeTimer=null,resendUntil=0;
 let file=null, current=null, selected=null, busy=false, prepared=null, differenceOnly=false;
 let coverUrl=null, coverId=null, coverHash=null, coverInfo=null, coverLoading=false, loadNumber=0;
@@ -55,9 +56,9 @@ function buildRows(){
     heading.append(name,buttons);
     const grid=node('div',undefined,'field-grid'),before=node('p','—','current-value');before.id='before-'+id;
     const proposed=node('div',undefined,'proposed-value'),input=node(['authors','translators','description'].includes(id)?'textarea':'input');input.id=id;input.setAttribute('aria-label',labels[id]+' · Yeni bilgi');
-    input.maxLength=id==='description'?50000:id==='title'||id==='publisher'?1000:id==='isbn'||id==='published_date'?64:id==='language'?50:15050;
+    input.maxLength=id==='description'?50000:id==='title'||id==='publisher'?1000:id==='isbn'||id==='published_date'?64:id==='language'?50:id==='series_name'?1000:id==='series_index'?64:15050;
     if(input.tagName==='TEXTAREA')input.rows=id==='description'?6:2;else input.type='text';
-    input.placeholder=arrayField(id)?'Her satıra bir kişi':id==='published_date'?'GG.AA.YYYY veya YYYY-MM-DD':id==='language'?'tr veya tr-TR':'Elle düzenleyebilirsin';
+    input.placeholder=arrayField(id)?'Her satıra bir kişi':id==='published_date'?'GG.AA.YYYY veya YYYY-MM-DD':id==='language'?'tr veya tr-TR':id==='series_name'?'Örn. Amber Yıllıkları':id==='series_index'?'Örn. 1 veya 1.5':'Elle düzenleyebilirsin';
     input.addEventListener('input',()=>{choices[id].manual=true;choices[id].use=true;invalidate();});
     const note=node('p','Bir baskı seç veya bilgiyi elle düzenle.','field-note');note.id='note-'+id;proposed.append(input,note);
     if(id==='published_date'){
@@ -152,8 +153,8 @@ async function selectBook(book,button){
   document.querySelectorAll('.result').forEach(el=>el.classList.toggle('selected',el===button));
   const source=book.providerId.split(':')[0];$('proposed-heading').textContent=(sourceNames[source]||'KAYNAK').toLocaleUpperCase('tr')+' · ELLE DÜZENLEYEBİLİRSİN';
   $('match-details').textContent=[book.title,(book.authors||[]).join(', '),book.publisher,book.pages?book.pages+' sayfa':null].filter(Boolean).join(' · ');
-  const url=new URL(book.url);$('match-link').href=url.protocol==='https:'&&['www.kitapyurdu.com','www.kitapsec.com'].includes(url.hostname)?url.href:'#';$('match-link').textContent=(sourceNames[source]||'Kaynak')+' ↗';$('match-link').hidden=false;
-  const proposal={title:book.title,authors:book.authors,translators:book.translators,publisher:book.publisher,isbn:book.isbn13||book.isbn10,published_date:book.publishedDate||book.publishedYear,language:book.languageCode,description:book.description};
+  const url=new URL(book.url);$('match-link').href=url.protocol==='https:'&&['www.kitapyurdu.com','www.kitapsec.com','babil.com'].includes(url.hostname)?url.href:'#';$('match-link').textContent=(sourceNames[source]||'Kaynak')+' ↗';$('match-link').hidden=false;
+  const proposal={title:book.title,authors:book.authors,translators:book.translators,publisher:book.publisher,series_name:book.series?.[0]?.series,series_index:book.series?.[0]?.sequence,isbn:book.isbn13||book.isbn10,published_date:book.publishedDate||book.publishedYear,language:book.languageCode,description:book.description};
   for(const id of fields){choices[id].offered=nonempty(proposal[id]);if(!choices[id].manual)setInput(id,choices[id].offered?proposal[id]:original(id));}
   coverLoading=Boolean(book.cover&&current.can_replace_cover!==false);invalidate();status('Baskı seçildi. İstediğin alanlarda Kullan, diğerlerinde Koru seç.');
   if(!coverLoading)return;
@@ -274,11 +275,10 @@ function refreshCodeControls(){
 function startCodeTimer(){if(!codeTimer)codeTimer=setInterval(refreshCodeControls,1000);}
 function randomRequestId(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');}
 function mailAddresses(){
-  const email=$('verification-email').value.trim(),recipient=$('code-recipient').value.trim();
+  const email=$('verification-email').value.trim(),recipient=mailMode==='email'?email:$('code-recipient').value.trim();
   if(!email||!$('verification-email').checkValidity()||email.toLowerCase().endsWith('@kindle.com'))throw new Error('Kodu okuyabildiğin normal bir e-posta adresi gir.');
-  if(!recipient||!$('code-recipient').checkValidity())throw new Error('Geçerli bir Kindle / alıcı adresi gir.');
-  if(!recipient.toLowerCase().endsWith('@kindle.com')&&recipient!==email)throw new Error('Normal e-posta gönderiminde iki adrese de aynı e-posta adresini yaz.');
-  return {email,recipient};
+  if(mailMode==='kindle'&&(!recipient||!$('code-recipient').checkValidity()||!recipient.toLowerCase().endsWith('@kindle.com')))throw new Error('Amazon hesabındaki @kindle.com adresini gir.');
+  return {email,recipient,mode:mailMode};
 }
 async function prepareMailBook(){
   if(current?.input_format==='kepub')throw new Error('Kindle için standart EPUB seç. KEPUB dosyasını yeniden adlandırmak yeterli değildir.');
@@ -306,7 +306,7 @@ const pairedCode=location.hash.match(/^#reader=([A-HJ-NP-Z2-9]{6})$/);if(pairedC
 
 $('request-mail-code').addEventListener('click',()=>deliveryAction('Bu kitap için doğrulama kodu hazırlanıyor…',async()=>{
   const identity=mailAddresses(),book=await prepareMailBook();
-  const signature=book.signature+'|'+identity.email+'|'+identity.recipient;
+  const signature=book.signature+'|'+identity.email+'|'+identity.recipient+'|'+identity.mode;
   if(codeRequest?.signature!==signature)codeRequest={signature,id:randomRequestId()};
   const form=new FormData();form.append('file',book.blob,book.name);form.append('options',JSON.stringify({...identity,request_id:codeRequest.id}));
   const result=await(await api('/web/mail/code/request',{method:'POST',body:form})).json();
@@ -317,13 +317,21 @@ $('request-mail-code').addEventListener('click',()=>deliveryAction('Bu kitap iç
 $('send-with-code').addEventListener('click',()=>deliveryAction('Kod doğrulanıyor ve kitap gönderiliyor…',async()=>{
   if(!codeJob)throw new Error('Önce bu dosya için Kod al’a bas.');
   const identity=mailAddresses(),book=await prepareMailBook();
-  const signature=book.signature+'|'+identity.email+'|'+identity.recipient;
+  const signature=book.signature+'|'+identity.email+'|'+identity.recipient+'|'+identity.mode;
   if(signature!==codeJob.signature){clearCodeJob('Dosya veya adres değişti. Yeni kod al.');throw new Error('Dosya veya adres değişti. Yeni kod al.');}
   const form=new FormData();form.append('file',book.blob,book.name);form.append('options',JSON.stringify({...identity,challenge_id:codeJob.id,code:$('mail-code').value}));
   const result=await(await api('/web/mail/code/send',{method:'POST',body:form})).json();
   clearCodeJob('Kod kullanıldı. İkinci kitap için yeni kod al.');
   deliveryMessage(result.preview?'Önizleme başarılı: bu kitap için kod kullanıldı. Gerçek e-posta gönderilmedi.':'Posta sunucusu kitabı kabul etti. Kod kullanıldı; ikinci kitap için yeni kod gerekir.');
 }));
+for(const mode of ['email','kindle'])$('mode-'+mode).addEventListener('click',()=>{
+  if(mailMode===mode)return;mailMode=mode;
+  $('kindle-target').hidden=mode!=='kindle';
+  $('verification-label').textContent=mode==='email'?'E-posta adresin':'Okuyabildiğin e-posta adresi';
+  $('verification-hint').textContent=mode==='email'?'Kod ve düzenlenen kitap bu adrese gelir.':'Kod bu adrese gelir. Kitap aşağıdaki Kindle adresine gönderilir.';
+  for(const item of ['email','kindle'])$('mode-'+item).setAttribute('aria-pressed',String(item===mode));
+  clearCodeJob('Gönderim seçimi değişti. Bu hedef için yeni kod al.');
+});
 for(const id of ['verification-email','code-recipient'])$(id).addEventListener('input',()=>clearCodeJob('Adres değişti. Bu hedef için yeni kod al.'));
 $('mail-code').addEventListener('input',()=>{$('mail-code').value=$('mail-code').value.replace(/\D/g,'').slice(0,6);refreshCodeControls();});
 $('mail-code').addEventListener('keydown',event=>{if(event.key==='Enter'&&!$('send-with-code').disabled){event.preventDefault();$('send-with-code').click();}});

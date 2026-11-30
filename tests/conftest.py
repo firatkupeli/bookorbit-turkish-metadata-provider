@@ -19,6 +19,8 @@ def make_source_transport():
         params = parse_qs(request.url.query.decode())
         if request.url.path == "/robots.txt":
             return httpx.Response(200, text="User-agent: *\nDisallow: /admin/\nDisallow: /img/\n")
+        if request.url.host == "babil.com" and request.url.path == "/catalog-api/storefront-books":
+            return httpx.Response(200, json={"data": []})
         if request.url.host == "1000kitap.com" and request.url.path == "/ara":
             return httpx.Response(
                 200,

@@ -41,6 +41,22 @@ class EpubMetadata(BaseModel):
     published_date: str = Field(default="", max_length=64)
     description: str = Field(default="", max_length=50000)
     isbn: str = Field(default="", max_length=64)
+    series_name: str = Field(default="", max_length=1000)
+    series_index: str = Field(default="", max_length=64)
+
+    @field_validator("series_name", "series_index")
+    @classmethod
+    def valid_series(cls, value, info: ValidationInfo):
+        if info.context and info.context.get(info.field_name) == value:
+            return value
+        value = value.strip()
+        if info.field_name == "series_index" and value:
+            value = value.replace(",", ".")
+            if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)*", value) or any(
+                int(part) > 4294967295 for part in value.split(".")
+            ):
+                raise ValueError("Seri sırasını 1, 2 veya 1.5 gibi yazın.")
+        return value
 
     @field_validator("authors", "translators")
     @classmethod
@@ -280,6 +296,8 @@ class EpubDocument:
         )
 
     def metadata_dict(self):
+        from app.epub_series import read_series
+
         def first(name):
             return next((text(n) for n in children(self.metadata, DC, name)), "")
 
@@ -306,6 +324,7 @@ class EpubDocument:
             "published_date": first("date"),
             "description": first("description"),
             "isbn": isbn,
+            **read_series(self),
         }
 
     def main_title(self):
@@ -480,6 +499,15 @@ class EpubDocument:
             self.set_people("creator", metadata.authors, "aut")
         if metadata.translators != existing["translators"]:
             self.set_people("contributor", metadata.translators, "trl")
+        if (metadata.series_name, metadata.series_index) != (
+            existing["series_name"],
+            existing["series_index"],
+        ):
+            from app.epub_series import write_series
+
+            if metadata.series_index and not metadata.series_name:
+                raise EpubError("Seri numarası için seri adını da girin.")
+            write_series(self, metadata.series_name, metadata.series_index)
         if metadata.isbn != existing["isbn"]:
             for node in children(self.metadata, DC, "identifier"):
                 if node is not self.primary and normalize_isbn(

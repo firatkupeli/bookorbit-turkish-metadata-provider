@@ -1,0 +1,83 @@
+{
+  "version": "0.7.0",
+  "date": "2026-11-30",
+  "stage": "local-preview",
+  "checks": {
+    "pytest": {
+      "passed": 364,
+      "warnings": 1,
+      "warning": "Existing Starlette/httpx TestClient deprecation"
+    },
+    "ruff": "passed",
+    "javascript_syntax": "passed",
+    "editor_date_serialization": "passed",
+    "uv_lock": "passed",
+    "web_upload_export_smoke": "passed, chapter contents preserved",
+    "epubcheck": {
+      "sample": "EPUB 2 upgraded to EPUB 3 with series 2.2.1",
+      "errors": 0,
+      "warnings": 0
+    },
+    "downloaded_kepub": {
+      "series_name": "Deneme Serisi",
+      "series_index": "2",
+      "kobo_markup": true
+    },
+    "babil_live": {
+      "isbn": "9786258590449",
+      "matches": 1,
+      "language": "tr",
+      "cover": [
+        529,
+        786
+      ],
+      "cover_bytes": 87403
+    },
+    "browser": {
+      "babil_fixture_search": "passed",
+      "series_use_and_download": "passed",
+      "email_single_address_otp": "passed",
+      "kindle_separate_target_otp": "passed",
+      "mode_change_clears_code": "passed",
+      "theme_font_persist_after_reload": "passed",
+      "console_errors": 0,
+      "reader_help": "passed",
+      "reader_close": "passed"
+    },
+    "reader_viewports": [
+      {
+        "size": [
+          600,
+          650
+        ],
+        "state": "waiting",
+        "scroll_width": 600,
+        "scroll_height": 650,
+        "help_bottom": 520.41
+      },
+      {
+        "size": [
+          480,
+          600
+        ],
+        "state": "KEPUB ready",
+        "scroll_width": 480,
+        "scroll_height": 600,
+        "download_bottom": 372.33,
+        "help_bottom": 488.99
+      }
+    ],
+    "deployment_templates": "YAML parsed; network, address, port, memory and security structure matches 0.6.0; only version labels changed",
+    "readme": "TR/EN numbered setup; local links checked"
+  },
+  "limitations": [
+    "No real SMTP messages sent in fixture preview",
+    "Physical Kobo layout and real Kindle delivery await user acceptance",
+    "Babil live test ran locally; Azure/NAS source access remains unverified for this version",
+    "Go conformance checker unavailable locally (Go not installed)",
+    "No local Docker Engine; container build/read-only runtime await CI or NAS test",
+    "Standalone Compose validator blocked by Windows application control; used YAML parsing and structural comparison"
+  ],
+  "deployment_changes": false,
+  "github_publish": false
+}

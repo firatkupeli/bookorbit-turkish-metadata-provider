@@ -1,0 +1,44 @@
+services:
+  turkish-metadata:
+    build:
+      context: .
+    image: ${PROVIDER_IMAGE:-bookorbit-turkish-metadata-provider:0.7.0}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    mem_limit: 256m
+    environment:
+      AUTH_TOKEN: ${AUTH_TOKEN:-}
+      USER_AGENT: ${USER_AGENT:-BookOrbitTurkishMetadata/0.7.0}
+      SOURCE_INTERVAL_SECONDS: ${SOURCE_INTERVAL_SECONDS:-2}
+      REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-5}
+      DEADLINE_SECONDS: ${DEADLINE_SECONDS:-12}
+      SEARCH_CACHE_TTL: ${SEARCH_CACHE_TTL:-900}
+      BOOK_CACHE_TTL: ${BOOK_CACHE_TTL:-86400}
+      CACHE_MAX_BYTES: ${CACHE_MAX_BYTES:-16777216}
+      API_REQUESTS_PER_MINUTE: ${API_REQUESTS_PER_MINUTE:-60}
+      MAX_RESULTS: ${MAX_RESULTS:-5}
+      READER_TRANSFER_ENABLED: ${READER_TRANSFER_ENABLED:-true}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      MAIL_ACCESS_TOKEN: ${MAIL_ACCESS_TOKEN:-}
+      MAIL_ALLOWED_RECIPIENTS: ${MAIL_ALLOWED_RECIPIENTS:-}
+      MAIL_CODE_ENABLED: ${MAIL_CODE_ENABLED:-false}
+      MAIL_DAILY_LIMIT: ${MAIL_DAILY_LIMIT:-20}
+    ports:
+      - "${KUNYE_BIND_IP:-127.0.0.1}:${KUNYE_PORT:-8080}:8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

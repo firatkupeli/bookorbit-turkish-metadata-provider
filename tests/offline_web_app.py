@@ -35,6 +35,10 @@ source, _calls = make_source_transport()
 
 
 def handle(request):
+    if request.url.host == "babil.com":
+        from tests.test_babil import babil_response
+
+        return babil_response(request)
     if request.url.host == "img.kitapyurdu.com":
         if request.url.path == "/robots.txt":
             return httpx.Response(200, text="User-agent: *\nAllow: /")
