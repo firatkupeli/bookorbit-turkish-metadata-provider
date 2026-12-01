@@ -1,6 +1,4 @@
-> Güncel kurulum ve 0.7.0 değişiklikleri için [README](../README.md) ve
-> [sürüm notlarına](RELEASE-NOTES-0.7.0.md) bakın. Aşağıdaki eski adımlarda
-> sürüm etiketini kullandığınız yayımlanmış sürüme göre seçin.
+> Güncel kullanım ve kurulum için [README](../README.md) bölümüne bakın. Aşağıdaki kayıt eski web editörü sürümünü anlatır.
 
 # EPUB web düzenleyicisi — 0.2.0 geliştirme notları
 

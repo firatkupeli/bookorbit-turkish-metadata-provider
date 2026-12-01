@@ -15,8 +15,21 @@ from app.api import create_app
 from app.assets import render_html
 from app.config import Settings
 from app.epub import EpubDocument, EpubMetadata
-from tests.offline_web_app import handle
+from tests.offline_compare_app import handle as catalog_fixture
 from tests.test_epub_upgrade import sample_epub
+from tests.test_kitapsec import EMPTY, ISBN
+
+
+def preview_catalog(request):
+    # The sample edition exercises failover on a fresh preview, without live traffic.
+    term = request.url.params.get("filter_name", "")
+    if request.url.host == "www.kitapyurdu.com" and (term == ISBN or "Çığlık" in term):
+        return httpx.Response(403)
+    if request.url.host == "www.kitapsec.com" and request.url.path == "/Arama/index.php":
+        if request.url.params.get("a") == "missing":
+            return httpx.Response(200, text=EMPTY, headers={"content-type": "text/html"})
+    return catalog_fixture(request)
+
 
 DEMO_KEY = "kunye-preview-local-demo-key"
 app = create_app(
@@ -30,7 +43,7 @@ app = create_app(
         smtp_password="not-a-real-password",
         mail_access_token=DEMO_KEY,
     ),
-    httpx.MockTransport(handle),
+    httpx.MockTransport(preview_catalog),
 )
 original_lifespan = app.router.lifespan_context
 
@@ -86,13 +99,13 @@ async def demo_epub():
     draw.rectangle((25, 25, 375, 575), outline="#e6ebce", width=2)
     draw.text((50, 150), "KUNYE", fill="#fffefa", font_size=48)
     draw.text((50, 230), "Deneme kitabi", fill="#e6ebce", font_size=32)
-    draw.text((50, 510), "0.7.0 onizleme", fill="#e6ebce", font_size=22)
+    draw.text((50, 510), "0.8.0 onizleme", fill="#e6ebce", font_size=22)
     image = io.BytesIO()
     cover.save(image, "PNG")
     with EpubDocument(sample_epub(duplicate_cover=False)) as book:
         metadata = book.metadata_dict()
         metadata["published_date"] = "0101-01-01T00:00:00+00:00"
-        metadata["title"] = "Künye Önizleme"
+        metadata.update(title="Çığlık", authors=["İpek Şahin"], isbn=ISBN)
         content = book.write(EpubMetadata(**metadata), image.getvalue(), upgrade_epub3=True)
     return Response(content, media_type="application/epub+zip")
 

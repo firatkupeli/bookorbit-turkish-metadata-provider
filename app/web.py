@@ -25,6 +25,7 @@ from app.epub import (
     EpubDocument,
     EpubError,
     EpubMetadata,
+    book_filename,
     image_type,
     kepub_filename,
 )
@@ -32,7 +33,7 @@ from app.epub_check import inspect_book
 from app.errors import ProviderError
 from app.images import image_info
 from app.models import SearchRequest, SearchResult
-from app.text import normalize_isbn, normalize_text
+from app.text import isbn13, normalize_isbn, normalize_text
 
 STATIC = Path(__file__).parent / "static"
 MAX_OPTIONS = 256 * 1024
@@ -91,7 +92,7 @@ class ExportOptions(BaseModel):
     preserve_published_date: StrictBool | None = None
     cover_provider_id: str | None = Field(
         default=None,
-        pattern=r"^(?:kitapyurdu:[1-9][0-9]{0,11}|kitapsec:[0-9]{13}|babil:[A-Za-z0-9_-]{22})$",
+        pattern=r"^(?:kitapyurdu:[1-9][0-9]{0,11}|kitapsec:[0-9]{13})$",
     )
     upgrade_epub3: StrictBool = False
     expected_cover_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
@@ -221,7 +222,8 @@ def install_web(app, authorize):
     )
     async def web_search(
         request: Request,
-        source: str = Query("kitapyurdu", pattern="^(kitapyurdu|kitapsec|babil|all)$"),
+        response: Response,
+        source: str = Query("auto", pattern="^(auto|kitapyurdu|kitapsec|all)$"),
         query: str = Query("", max_length=500),
         author: str = Query("", max_length=300),
         isbn: str = Query("", max_length=64),
@@ -239,9 +241,39 @@ def install_web(app, authorize):
             isbn=normalized,
             limit=min(limit, app.state.service.settings.max_results),
         )
-        if source != "all":
-            return await app.state.web_services[source].search(params)
-        return await app.state.service.search(params)
+        services = app.state.web_services
+        if source == "all":
+            searched = list(services)
+            result = await app.state.service.search(params)
+        elif source == "auto":
+            searched = []
+            partial = False
+            result = SearchResult()
+            for key in ("kitapyurdu", "kitapsec"):
+                searched.append(key)
+                try:
+                    result = await services[key].search(params)
+                except ProviderError as exc:
+                    if exc.code == "provider_busy":
+                        raise
+                    partial = True
+                    continue
+                partial |= result.partial
+                if result.matches:
+                    break
+            result = result.model_copy(update={"partial": partial})
+        else:
+            searched = [source]
+            result = await services[source].search(params)
+        target = isbn13(normalized) if normalized else None
+        exact = []
+        if target:
+            for book in result.matches:
+                if any(value and isbn13(value) == target for value in (book.isbn13, book.isbn10)):
+                    exact.append(book.providerId)
+        response.headers["X-Searched-Sources"] = ",".join(searched)
+        response.headers["X-Isbn-Matches"] = ",".join(exact)
+        return result
 
     @app.post("/web/cover/inspect", dependencies=dependencies, include_in_schema=False)
     async def inspect_cover(request: Request):
@@ -401,17 +433,14 @@ def install_web(app, authorize):
                 raise EpubError("EPUB okunamadı veya desteklenmeyen bir yapı içeriyor.") from None
         if writing:
             result, is_kepub = result
-            title = metadata.title
-            filename = (
-                "".join(c for c in title if c.isalnum() or c in " -_").strip()[:100] or "kitap"
-            )
             suffix = ".kepub.epub" if is_kepub else ".epub"
-            download_name = quote(filename + "-metadata" + suffix)
+            name = book_filename(input_name, is_kepub=is_kepub, edited=True)
+            download_name = quote(name, safe="")
             return Response(
                 result,
                 media_type="application/epub+zip",
                 headers={
-                    "Content-Disposition": f"attachment; filename=book-metadata{suffix}; "
+                    "Content-Disposition": f"attachment; filename=book-kunye{suffix}; "
                     f"filename*=UTF-8''{download_name}"
                 },
             )

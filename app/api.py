@@ -68,11 +68,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 SourceHttpClient(config, client, site=KITAPSEC_SITE, text_encoding="windows-1254"),
                 cache,
             )
-            from app.sources.babil import BabilSource
-
-            babil_http = SourceHttpClient(config, client, site="https://babil.com", json_data=True)
-            babil_source = BabilSource(babil_http, cache)
-            sources = [source, kitapsec_source, babil_source]
+            sources = [source, kitapsec_source]
             # Saved BookOrbit IDs remain resolvable; new searches never call 1000Kitap.
             app.state.service = ProviderService(
                 config, SourceRegistry(sources, lookup_only=[bin_source]), cache
@@ -89,7 +85,6 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             app.state.cover_clients = {
                 "kitapyurdu": app.state.cover_http,
                 "kitapsec": app.state.kitapsec_cover_http,
-                "babil": SourceHttpClient(config, client, site="https://babil.com", images=True),
             }
             try:
                 yield

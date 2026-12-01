@@ -5,61 +5,43 @@
 Kitabını yükle, baskısını bul, alanlarda **Koru / Kullan** seç ve düzenlenen
 EPUB veya Kobo KEPUB dosyanı indir. BookOrbit ile de çalışan bağımsız bir web editörü.
 
-**0.7.0 / erken beta sürüm adayı:** Babil, seri adı/no, ayrı e-posta ve Kindle
-akışları, güneş ve A/A görünüm düğmeleri, kompakt Kobo `/k` ekranı.
-[Sürüm notları](docs/RELEASE-NOTES-0.7.0.md).
+## Hazır imajla kurulum
 
-**Babil deneysel:** yerel canlı arama ve kapak denemesi geçti; kullanıcı NAS'ta
-Babil'in çalışmadığını bildirdi. Hata çıktısı olmadığından neden belirlenmedi;
-IP engeli olduğu doğrulanmadı. Diğer NAS testleri kullanıcı tarafından başarılı
-bildirildi. Kitapyurdu / Kitapseç veya elle düzenleme kullanılabilir.
+Docker kurulu bilgisayarında terminali aç ve şu tek komutu çalıştır:
 
-**Doğrulama:** 364 yerel otomatik test geçti. Yayın kodu NAS test paketindekiyle
-aynıdır. GitHub Tests, yeni imaj yayını ve gerçek Kindle teslimi ayrıca doğrulanır.
-[Test kapsamı](docs/publication-verification-0.7.0.json).
-
-## 1. Gerekenler
-
-- Docker Engine veya Docker Desktop ve Docker Compose v2.
-- Konteyner için 256 MiB bellek; EPUB işlemleri geçici bellekte yapılır.
-- Kaynaklara erişebilen internet bağlantısı. Kaynak erişimi IP’ye göre değişebilir.
-- Web editörü için BookOrbit kurulumu gerekmez.
-
-## 2. Hızlı kurulum — yalnız web editörü
-
-1. [Releases](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/releases)
-   sayfasından kullanacağın sürümün kaynak ZIP’ini indir ve boş bir klasöre çıkar.
-   Etiket henüz yoksa depo sayfasında **Code → Download ZIP** ile güncel kaynakları al.
-   Terminali `Dockerfile` ve `compose.quickstart.yaml` bulunan klasörde aç.
-2. Başlat:
-
-   ```sh
-   docker compose -f compose.quickstart.yaml up -d --build
-   ```
-
-3. Sağlığı kontrol et:
-
-   ```sh
-   curl -fsS http://127.0.0.1:8080/healthz
-   ```
-
-4. Tarayıcıda **http://localhost:8080** aç. Bir EPUB/KEPUB yükle; kaynak seç,
-   baskıyı ara ve değişecek alanlarda **Kullan** seç. **Uygula ve indir** yeni
-   dosya oluşturur; orijinal dosyanın üzerine yazmaz.
-
-Bu hızlı kurulum varsayılan olarak yalnız aynı bilgisayardan erişilir. Başka bir
-bilgisayar/NAS üzerinden açacaksan aynı klasörde `.env` oluştur ve şunları ekle:
-
-```dotenv
-KUNYE_BIND_IP=0.0.0.0
-KUNYE_PORT=8080
+```sh
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.8.0
 ```
 
-Ardından aynı başlatma komutunu tekrar çalıştır ve `http://SUNUCU_ADRESI:8080`
-aç. `0.0.0.0` dinleme adresidir; tarayıcıya sunucunun gerçek adresi yazılır.
-İnternet erişimi için mevcut HTTPS ters vekilini kullan. SMTP bilgileri tarayıcıya gönderilmez.
+**[Künye’yi aç](http://localhost:8080)** ve bir EPUB veya KEPUB seç. Docker imajı ilk çalıştırmada indirir. Web editörü için e-posta ayarları isteğe bağlıdır. v0.8.0 etiketinin Publish container işlemi tamamlandığında bu imaj indirilebilir. Yayın öncesi deneme için aşağıdaki kaynaktan derleme adımlarını kullan.
 
-## 3. BookOrbit’e bağlama
+[0.8.0 sürüm notları](docs/RELEASE-NOTES-0.8.0.md) · [Doğrulama kapsamı](docs/publication-verification-0.8.0.json)
+
+**Otomatik arama (0.8.0).** Önce Kitapyurdu aranır. Eşleşme gelmezse Kitapseç denenir. Sonuçta kaynak ve varsa ISBN eşleşmesi görünür. İki kaynak da sonuç vermezse “Elle düzenlemeye devam et” ile kitabını tamamlayabilirsin. İndirilen kopyanın adı, örneğin `Sessiz Hasta-kunye.epub` olur.
+
+### Docker Compose ile
+
+0.8.0 etiketi ve imajı yayımlandığında yalnızca o sürümün Compose dosyasını indirip başlat:
+
+```sh
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.8.0/compose.quickstart.yaml
+docker compose -f compose.quickstart.yaml up -d
+```
+
+Adres yine [localhost:8080](http://localhost:8080). Bu iki kurulum yolundan birini seç. İlk kurulum aynı bilgisayardan erişime açıktır. Başka cihazlardan erişim için mevcut ters vekilini veya kendi LAN adresini kullan. Compose için `KUNYE_BIND_IP` ve `KUNYE_PORT` değerlerini `.env` içinde ayarlayabilirsin.
+
+### Kaynaktan derleme
+
+Önizlemeyi çalıştırmak veya kodu değiştirmek için kaynakları aç. Dockerfile'ın bulunduğu klasörde:
+
+```sh
+docker build -t kunye:0.8.0-preview .
+docker run -d --name kunye-preview -p 127.0.0.1:18088:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.8.0-preview
+```
+
+[Önizlemeyi aç](http://localhost:18088). Sağlık kontrolü için aynı adresin sonuna `/healthz` ekle.
+
+## BookOrbit’e bağlama
 
 **Çalışan kurulumunu güncelliyorsan mevcut Compose dosyanı, ağını, sabit IP’ni
 ve BookOrbit’te kayıtlı sağlayıcı adresini koru.** `compose.quickstart.yaml`,
@@ -67,17 +49,23 @@ mevcut macvlan kurulumunun yerine konmaz.
 
 Yeni bir ortak Docker ağı kurulumu için:
 
-1. `.env.example` dosyasını `.env` olarak kopyala.
+1. Yayın tamamlandığında iki yapılandırma dosyasını boş bir klasöre indir.
+
+   ```sh
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.8.0/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.8.0/.env.example
+   ```
+
 2. BookOrbit’in zaten kullandığı Docker ağının adını `.env` içine yaz:
 
    ```dotenv
    BOOKORBIT_NETWORK=MEVCUT_DOCKER_AGIN
    ```
 
-3. Kaynak klasöründe başlat:
+3. Aynı klasörde başlat.
 
    ```sh
-   docker compose -f compose.yaml up -d --build
+   docker compose -f compose.yaml up -d
    ```
 
 4. BookOrbit → Settings → Metadata → Providers → **Add provider** ekranında
@@ -85,14 +73,11 @@ Yeni bir ortak Docker ağı kurulumu için:
    aynı anahtarı BookOrbit’e de gir. Sağlayıcı etkinleştirildikten sonra metadata
    aramasında görünür. Otomatik kullanım için ilgili Field Rules’u ayrıca seç.
 
-Sağlayıcı anahtarı **turkish-metadata** ve API yolları korunur. BookOrbit araması
-Kitapyurdu, Kitapseç ve Babil’i birlikte sorgular. Web editöründe tek kaynak veya
-**Tüm kaynaklar** seçilebilir. Bir kaynak erişilemiyorsa diğer sonuçlar kısmi
-sonuç işaretiyle gösterilir. Babil deneysel kaynaktır; seri numarası tahmin edilmez.
+BookOrbit sağlayıcı anahtarı **turkish-metadata**. Birleşik aramada Kitapyurdu ve Kitapseç birlikte sorgulanır. Web editöründe Otomatik, tek kaynak ve Tüm kaynaklar seçenekleri bulunur. Babil 0.8.0 aramalarından kaldırıldı.
 
 ### Synology / sabit IP
 
-Yeni kurulumda `.env.synology.example` dosyasını `.env` olarak kopyala;
+Yeni kurulum için [compose.synology.yaml](compose.synology.yaml) ve [.env.synology.example](.env.synology.example) dosyalarını indir. Örnek ayar dosyasını `.env` olarak adlandır;
 `BOOKORBIT_NETWORK` ve `PROVIDER_IPV4_ADDRESS` alanlarına kendi mevcut ağını ve
 kullanılmayan IP’yi yaz. Container Manager’da proje klasöründe dosyaları açıp
 `compose.synology.yaml` ile projeyi oluştur. Web ve BookOrbit adresi
@@ -103,7 +88,7 @@ Bir proje klasöründe otomatik seçilen **tek** Compose dosyası bırak veya ko
 beklemediğin dosyayı seçebilir. Eski konteyner adını yeni projede tekrar kullanmak
 isim çakışmasına yol açar. Mevcut kurulum için yeni proje açmak gerekmez.
 
-## 4. Seri, tarih ve kapak düzenleme
+## Seri, tarih ve kapak düzenleme
 
 - **Seri adı / Seri no:** elle gir veya kaynaktaki öneriyi kullan. Örnek sıra:
   `1`, `2`, `1.5`. Seri numarası kullanıyorsan seri adını da gir. Koru, mevcut
@@ -118,7 +103,7 @@ isim çakışmasına yol açar. Mevcut kurulum için yeni proje açmak gerekmez.
 - Güneş simgesi açık/koyu temayı, küçük/büyük **A** düğmesi yazı boyutunu değiştirir.
   Tercihler aynı tarayıcıda saklanır.
 
-## 5. Kobo’ya gönder
+## Kobo’ya gönder
 
 1. Kobo tarayıcısında Künye adresinin sonuna **`/k`** ekleyerek aç.
 2. Telefonda QR’ı tara veya bilgisayarda kitabı düzenlediğin sayfanın
@@ -130,7 +115,7 @@ Kod/oturum 10 dakika geçerli. Dosya geçici tutulur; süre dolunca veya oturumu
 kapatınca silinir. `/receive` eski bağlantısı da çalışır. Bu akış bulut eşitlemesi
 değildir. Kobo’nun sunucu adresine erişebilmesi gerekir.
 
-## 6. Gmail ve tek kullanımlık kodla gönderim
+## Gmail ve tek kullanımlık kodla gönderim
 
 Gmail hesabında iki adımlı doğrulamayı aç ve Google’dan bir [uygulama şifresi](https://support.google.com/accounts/answer/185833)
 oluştur. Normal Google şifreni kullanma. `.env` dosyana şunları yaz:
@@ -168,21 +153,16 @@ Yalnız yeniden başlatmak değişen ortam ayarlarını yüklemez.
 - Günlük sınır kod ve kitap postalarını birlikte sayar. Varsayılan 20.
   Yönetici anahtarıyla özel gönderim ayrı ve isteğe bağlıdır.
 
-## 7. Güncelleme, durdurma ve sorun giderme
+## Güncelleme, durdurma ve sorun giderme
 
-Kaynak güncellemesinde yeni dosyaları mevcut klasöre yerleştir; kendi `.env` ve
-Compose ağ/IP ayarlarını koru. Sonra mevcut dosyanla:
+Hazır imajla kurduysan yeni sürüm yayımlandığında Compose dosyandaki imaj etiketini güncelle. Mevcut dosyanla çalıştır:
 
 ```sh
-docker compose -f compose.quickstart.yaml up -d --build
-docker compose -f compose.quickstart.yaml logs --tail=50
-docker compose -f compose.quickstart.yaml stop
+docker compose -f compose.quickstart.yaml pull
+docker compose -f compose.quickstart.yaml up -d
 ```
 
-v0.7.0 **Publish container başarılı olduktan sonra** `.env` içinde `PROVIDER_IMAGE` değerini
-`ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.7.0` yapabilir ve kaynak
-derlemeden `docker compose -f compose.quickstart.yaml pull` ardından
-`docker compose -f compose.quickstart.yaml up -d --no-build` çalıştırabilirsin.
+Kendi ağ, IP ve e-posta ayarlarını koru.
 
 | Sorun | İlk kontrol |
 | --- | --- |
@@ -196,13 +176,9 @@ derlemeden `docker compose -f compose.quickstart.yaml pull` ardından
 
 ## Kaynaklar, API ve geliştirme
 
-Kitapyurdu ve Kitapseç kendi HTML sayfalarından; Babil, sitesinin anonim katalog
-uçlarından okunur. Robots kuralları ve en belirgin yol kuralı uygulanır; istekler
-aralıklıdır. 1000Kitap yeni aramalarda yoktur, eski kayıt kimlikleri için yalnız
-lookup sürer. Kaynak içeriğini yeniden kullanma izni doğrulanmadı; MIT proje
-koduna aittir. [Kaynak erişimi](docs/SOURCE_ACCESS.md) · [Babil incelemesi](docs/BABIL.md).
+Kitapyurdu ve Kitapseç verileri, kaynakların erişim kuralları ve istek aralıkları gözetilerek okunur. 1000Kitap yalnız eski kayıtların kimlikle sorgulanması için kullanılabilir. Kaynak içeriğini yeniden kullanma izni doğrulanmadı. MIT lisansı proje kodunu kapsar. [Kaynak erişimi](docs/SOURCE_ACCESS.md)
 
-API: `/healthz`, `/provider/info`, `/search`, `/book/{id}`. BookOrbit alanları:
+API yolları `/healthz`, `/provider/info`, `/search`, `/book/{id}`. BookOrbit alanları
 `title`, `authors`, `description`, `cover`, `publisher`, `pages`, `languageCode`,
 `publishedYear`, `publishedDate`, `isbn13`/`isbn10`; kaynakta varsa `series`.
 Çevirmenler ayrı `translators` uzantısıdır. Tam ISBN eşleşmesi aranır, eksik

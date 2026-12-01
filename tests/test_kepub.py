@@ -69,7 +69,7 @@ def test_existing_kepub_metadata_edit_preserves_all_chapter_bytes(client, conver
         headers=HEADERS,
     )
     assert result.status_code == 200, result.text
-    assert "-metadata.kepub.epub" in result.headers["content-disposition"]
+    assert "-kunye.kepub.epub" in result.headers["content-disposition"]
     before, after = contents(payload), contents(result.content)
     with EpubDocument(result.content) as document:
         assert document.metadata_dict()["title"] == data["title"]

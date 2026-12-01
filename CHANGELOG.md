@@ -1,5 +1,14 @@
 # Sürüm notları
 
+## 0.8.0 — NAS-tested release candidate
+
+- Automatic web search tries Kitapyurdu first and then Kitapseç after a failure or empty result.
+- Results identify the source and exact ISBN matches. Manual editing preserves the open book and current choices.
+- Removed Babil from search and lookup. BookOrbit continues to search both active providers.
+- Exports keep the uploaded filename and add a single `-kunye` before the EPUB or KEPUB extension.
+- Added dismissible notifications and a compact reader delivery section.
+- Both READMEs open with a one-command install using the published container image.
+
 ## 0.7.0 — NAS-tested release candidate (Babil unresolved)
 
 - Experimental Babil storefront search and restart-safe edition lookup.

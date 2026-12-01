@@ -63,8 +63,6 @@ def transport_for(*, robots=200, search=200, product=200, cdn_robots=404, cdn_bo
         calls.append(request)
         if request.url.host not in ("www.kitapsec.com", "cdn.kitapsec.com"):
             return httpx.Response(403)
-        if request.url.host == "babil.com" and request.url.path == "/catalog-api/storefront-books":
-            return httpx.Response(200, json={"data": []})
         if request.url.path == "/robots.txt":
             status = cdn_robots if request.url.host == "cdn.kitapsec.com" else robots
             body = cdn_body or "User-agent: *\nAllow: /\n"

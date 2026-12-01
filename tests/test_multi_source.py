@@ -83,7 +83,6 @@ def test_same_bookorbit_endpoint_searches_both_sources_and_keeps_both_edition_id
         assert {r.url.host for r in calls} == {
             "www.kitapyurdu.com",
             "www.kitapsec.com",
-            "babil.com",
         }
         before = len(calls)
         assert api.get("/search", params=PARAMS).json() == response.json()

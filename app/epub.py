@@ -176,6 +176,18 @@ def archive_path(base, href):
     return path
 
 
+def book_filename(original: str, *, is_kepub: bool, edited: bool = False) -> str:
+    """Keep the uploaded leaf name and reserve space for its complete output suffix."""
+    leaf = original.replace("\\", "/").rsplit("/", 1)[-1]
+    stem = re.sub(r"(?i)(?:\.kepub(?:\.epub)?|\.epub)$", "", leaf)
+    stem = re.sub(r'[\x00-\x1f\x7f<>:"|?*]', "_", stem).strip(" .")
+    if edited:
+        stem = re.sub(r"(?i)(?:-kunye)+$", "", stem)
+    suffix = ("-kunye" if edited else "") + (".kepub.epub" if is_kepub else ".epub")
+    stem = stem.encode("utf-8")[: 240 - len(suffix)].decode("utf-8", errors="ignore").rstrip(" .")
+    return (stem or "kitap") + suffix
+
+
 def kepub_filename(filename):
     return filename.lower().endswith((".kepub", ".kepub.epub"))
 

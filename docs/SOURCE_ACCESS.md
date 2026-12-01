@@ -1,6 +1,6 @@
 # Kitapyurdu erişim incelemesi
 
-0.7.0 Babil kaynağı için ayrı [Babil incelemesi](BABIL.md) bulunur.
+0.8.0 aramaları Kitapyurdu ve Kitapseç ile çalışır.
 Bu dosyanın aşağıdaki tarihli kayıtları Kitapyurdu incelemesine aittir.
 
 İnceleme: 27 Kasım 2026. Bu kayıt o gün doğrulanan yöntemi açıklar; koşulların

@@ -32,7 +32,7 @@ from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from app.assets import render_html
-from app.epub import EpubDocument, EpubError, kepub_filename
+from app.epub import EpubDocument, EpubError, book_filename, kepub_filename
 from app.errors import ProviderError
 from app.mail_codes import MailCodes, challenge_response
 
@@ -50,10 +50,7 @@ def address(value):
 
 
 def safe_filename(value):
-    suffix = ".kepub.epub" if kepub_filename(value) else ".epub"
-    stem = value.removesuffix(suffix)
-    stem = "".join(c for c in stem if c.isalnum() or c in " -_").strip()[:100] or "kitap"
-    return stem + suffix
+    return book_filename(value, is_kepub=kepub_filename(value))
 
 
 class WindowLimit:

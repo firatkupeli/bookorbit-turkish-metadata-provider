@@ -107,3 +107,33 @@ input:disabled{opacity:.75}input[aria-invalid=true]{border-width:2px}.preview-ma
 .appearance-bar{align-items:center;gap:10px;margin-bottom:20px}.appearance-bar p{margin:0 auto 0 0;width:auto}.appearance-icon{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:48px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer}.appearance-icon[aria-pressed=true]{background:var(--selected);border:2px solid var(--green)}.small-a{font-size:16px}.large-a{font-size:26px}.appearance-icon:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.mail-modes{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 18px}.mail-modes button{flex:1;min-height:46px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);padding:10px 12px;cursor:pointer}.mail-modes button[aria-pressed=true]{background:var(--green);color:var(--button-ink);border-color:var(--green);font-weight:700}.mail-modes button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 
 .preview-banner button{background:var(--paper);color:var(--ink);min-height:36px}
+
+/* Keep notifications visible while the reader works farther down the page. */
+.notice {
+  position: fixed;
+  z-index: 50;
+  inset: 1rem 1rem auto auto;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  max-width: min(27rem, calc(100% - 2rem));
+  padding: .5rem .65rem .5rem 1rem;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--green);
+  border-radius: .75rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 4px 18px rgb(0 0 0 / .18);
+  overflow-wrap: anywhere;
+}
+.notice[hidden], #continue-manual[hidden] { display: none; }
+.notice.error { border-inline-start-color: var(--error); }
+.notice button { min-width: 44px; min-height: 44px; font-size: 1.2em; }
+.delivery-panel > h3 { margin: 0; }
+.delivery-intro { color: var(--muted); margin: .25rem 0 0; }
+.delivery-grid { margin-top: 1rem; align-items: start; }
+#continue-manual { margin-top: .5rem; }
+@media (max-width: 600px) {
+  .notice { inset: max(.5rem, env(safe-area-inset-top)) .5rem auto; max-width: none; }
+  .notice button { margin-inline-start: auto; }
+}

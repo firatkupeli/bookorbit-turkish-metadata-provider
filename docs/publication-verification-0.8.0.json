@@ -1,0 +1,17 @@
+{
+  "version": "0.8.0",
+  "stage": "NAS-user-accepted-awaiting-GitHub-upload",
+  "localTestsPassed": 363,
+  "nasAcceptance": "passed-user-reported",
+  "runtimeMatchesAcceptedNAS": true,
+  "runtimeChangedForPublication": false,
+  "publicationChanges": [
+    "README and release documentation",
+    "ready-image public Compose templates"
+  ],
+  "githubCI": "pending-upload",
+  "imagePublication": "pending",
+  "anonymousImagePull": "pending",
+  "physicalKindleDelivery": "not-independently-verified",
+  "physicalARM64": "not-tested"
+}

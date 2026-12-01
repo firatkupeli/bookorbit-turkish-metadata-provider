@@ -25,8 +25,6 @@ def identity_transport(*, broad_only=False, late_match=False, wrong_author=False
 
     def handle(request):
         calls.append(request)
-        if request.url.host == "babil.com" and request.url.path == "/catalog-api/storefront-books":
-            return httpx.Response(200, json={"data": []})
         if request.url.path == "/robots.txt":
             return httpx.Response(200, text="User-agent: *\nAllow: /\n")
         if request.url.host == "www.kitapsec.com" and request.url.path == "/Arama/index.php":

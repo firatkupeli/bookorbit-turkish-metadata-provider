@@ -1,16 +1,6 @@
-# 0.7.0 yayın hazırlığı
+# 0.8.0 yayın hazırlığı
 
-Kullanıcı Babil dışındaki NAS testlerinin geçtiğini bildirdi. Babil deneysel ve
-NAS hatasının nedeni belirsizdir. Çalışma kodu NAS test ZIP'iyle birebir tutuldu.
-Yalnız yayın belgeleri güncellendi; NAS ZIP'i ve önizleme kaynakları değiştirilmedi.
-
-Önce github-upload içeriği mevcut depo köküne yüklenir. Gerçek .env veya NAS'a
-özel Compose yüklenmez. Güncel main'e göre .github dosyaları değişmediyse tekrar
-yüklemek gerekmez; Python testleri yeni tests/ dosyalarını kendisi keşfeder.
-Son commit'in Tests işlemi geçtikten sonra v0.7.0 / Target main ile Pre-release
-hazırlanır. Publish container içinde verify/test ve publish başarılı olmalı;
-ardından GHCR 0.7.0 oturumsuz çekimi doğrulanır. Azure en son güncellenir.
-Eski etiketler taşınmaz. [Sürüm notları](RELEASE-NOTES-0.7.0.md).
+NAS kabulü kullanıcı tarafından başarılı bildirildi. Yayın paketi bu çalışma kodunu kullanır. Üç eski Babil dosyası kaldırılacak. Son commit için Tests başarılı olduktan sonra v0.8.0 etiketiyle Pre-release hazırlanır. Publish container ve oturumsuz GHCR çekimi doğrulanınca Azure güncellemesine geçilir.
 
 ## Kaynak paketi oluşturma
 

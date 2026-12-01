@@ -7,11 +7,15 @@
   <script src="/assets/appearance.js?v=__ASSET_TAG__" defer></script>
 </head>
 <body data-asset-tag="__ASSET_TAG__">
-  <header class="topbar"><a class="brand" href="/" aria-label="Künye ana sayfa"><span class="brand-icon">K<sup>◦</sup></span><strong>Künye</strong></a><span class="beta">EPUB & KEPUB ATÖLYESİ · 0.7.0 ÖNİZLEME</span><a class="reader-nav" href="/k" target="_blank" rel="noopener">Kobo’da kitap al ↗</a><a class="source-link" href="https://github.com/firatkupeli/bookorbit-turkish-metadata-provider" target="_blank" rel="noreferrer">Açık kaynak ↗</a></header>
+  <header class="topbar"><a class="brand" href="/" aria-label="Künye ana sayfa"><span class="brand-icon">K<sup>◦</sup></span><strong>Künye</strong></a><span class="beta">EPUB & KEPUB ATÖLYESİ · 0.8.0 ÖNİZLEME</span><a class="reader-nav" href="/k" target="_blank" rel="noopener">Kobo’da kitap al ↗</a><a class="source-link" href="https://github.com/firatkupeli/bookorbit-turkish-metadata-provider" target="_blank" rel="noreferrer">Açık kaynak ↗</a></header>
   <main>
     <section class="appearance-bar" aria-label="Görünüm seçenekleri"><p>Daha rahat oku, kendi görünümünü seç.</p><button id="theme-toggle" class="appearance-icon" type="button" aria-label="Koyu temaya geç" title="Koyu temaya geç" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button><button id="font-toggle" class="appearance-icon" type="button" aria-label="Yazıyı büyüt" title="Yazıyı büyüt" aria-pressed="false"><span class="small-a" aria-hidden="true">A</span><span class="large-a" aria-hidden="true">A</span></button></section>
     <section class="intro"><div><p class="eyebrow">KÜTÜPHANENE KÜÇÜK BİR ÖZEN</p><h1>Bir bakışta karşılaştır.<br> <em>İçine sineni kullan.</em></h1></div><p>Kitabını yükle, doğru baskıyı bul.<br>Değişecek alanları seç ve yeni dosyanı indir.</p></section>
     <p id="status" class="status" role="status" aria-live="polite">Başlamak için bir EPUB veya KEPUB seç.</p>
+    <div class="notice" id="notice" hidden>
+      <span id="notice-text"></span>
+      <button type="button" id="dismiss-notice" aria-label="Bildirimi kapat">×</button>
+    </div>
     <div id="workspace" class="workspace">
       <aside class="sidebar">
         <section class="panel book-panel"><div class="panel-title"><span class="eyebrow">KİTABIN</span><span id="version" class="muted">EPUB 2 / 3</span></div>
@@ -20,9 +24,9 @@
           <p class="privacy">Düzenleme dosyaları işlem sonrası saklanmaz. Kobo’ya gönderirsen dosya en fazla 10 dakika tutulur. E-posta gönderimi dosyayı seçtiğin adrese iletir.</p>
           <details class="connection"><summary>Bağlantı ayarı</summary><label for="token">Sağlayıcı erişim anahtarı</label><input id="token" type="password" autocomplete="off" placeholder="AUTH_TOKEN ayarlıysa gir"></details>
         </section>
-        <section class="panel search-panel"><div class="panel-title"><span class="eyebrow">DOĞRU BASKIYI BUL</span><span id="source-label" class="source-pill">Kitapyurdu</span></div>
-          <form id="search-form"><label for="source-select">Arama kaynağı</label><select id="source-select"><option value="kitapyurdu">Kitapyurdu</option><option value="kitapsec">Kitapseç · Deneysel</option><option value="babil">Babil · Deneysel</option><option value="all">Tüm kaynaklar</option></select><label for="search-isbn">ISBN</label><input id="search-isbn" inputmode="numeric" placeholder="978…" maxlength="64"><div class="search-pair"><div><label for="search-title">Kitap adı</label><input id="search-title" placeholder="Örn. Şehit!" maxlength="500"></div><div><label for="search-author">Yazar</label><input id="search-author" placeholder="Örn. Kaveh Akbar" maxlength="300"></div></div><button id="search" type="submit" class="primary" disabled>Baskıları ara <span>↗</span></button><small class="hint">ISBN ile kitap adı ve yazarı birlikte girebilirsin.</small></form>
-          <div class="results-heading"><span class="eyebrow">BULUNAN BASKILAR</span><span id="result-count">0</span></div><div id="results" class="results" aria-label="Arama sonuçları"><p class="empty-results">Arama sonuçları burada görünecek.</p></div>
+        <section class="panel search-panel"><div class="panel-title"><span class="eyebrow">DOĞRU BASKIYI BUL</span><span id="source-label" class="source-pill">Otomatik</span></div>
+          <form id="search-form"><label for="source-select">Arama kaynağı</label><select id="source-select"><option value="auto" selected>Otomatik · Önce Kitapyurdu</option><option value="kitapyurdu">Kitapyurdu</option><option value="kitapsec">Kitapseç · Deneysel</option><option value="all">Tüm kaynaklar</option></select><label for="search-isbn">ISBN</label><input id="search-isbn" inputmode="numeric" placeholder="978…" maxlength="64"><div class="search-pair"><div><label for="search-title">Kitap adı</label><input id="search-title" placeholder="Örn. Şehit!" maxlength="500"></div><div><label for="search-author">Yazar</label><input id="search-author" placeholder="Örn. Kaveh Akbar" maxlength="300"></div></div><button id="search" type="submit" class="primary" disabled>Baskıları ara <span>↗</span></button><small class="hint">ISBN ile kitap adı ve yazarı birlikte girebilirsin.</small></form>
+          <div class="results-heading"><span class="eyebrow">BULUNAN BASKILAR</span><span id="result-count">0</span></div><div id="results" class="results" aria-label="Arama sonuçları"><p class="empty-results">Arama sonuçları burada görünecek.</p></div><button id="continue-manual" type="button" class="secondary" hidden>Elle düzenlemeye devam et</button>
         </section>
       </aside>
       <section class="panel comparison-panel" aria-labelledby="comparison-heading">
@@ -35,18 +39,17 @@
           <section class="output-options"><div><label for="output-format">İndirme biçimi</label><select id="output-format"><option value="original">Orijinal biçimi koru</option><option value="kepub">Kobo KEPUB (.kepub.epub)</option></select><p id="format-help" class="hint">EPUB veya mevcut KEPUB yapısı korunur.</p></div><label class="upgrade-option"><input id="upgrade-epub3" type="checkbox" role="switch"><span>EPUB 3’e yükselt<small id="upgrade-help">İsteğe bağlı · Bölüm sırası ve kitap içeriği korunur.</small></span></label></section>
         </fieldset></form>
         <section class="delivery-panel" aria-labelledby="delivery-title">
-          <div class="panel-title"><div><span class="eyebrow">KİTABIN HAZIRSA, YOLA ÇIKSIN</span><h3 id="delivery-title">Okuyucuna gönder</h3></div><span class="source-pill">0.7.0 önizleme</span></div>
-          <p class="hint">Seçtiğin bilgiler ve kapak önce uygulanır. Orijinal dosyan korunur.</p>
-          <p id="delivery-status" role="status" aria-live="polite"></p>
+          <h3 id="delivery-title">Okuyucuna gönder</h3>
+          <p class="delivery-intro">Seçtiğin bilgiler ve kapak gönderilecek kopyaya uygulanır.</p>
           <div class="delivery-grid"><section><h4>Kobo’ya gönder</h4><p>Kobo’nun tarayıcısında bu sitenin <a href="/k" target="_blank" rel="noopener">Kitap al ↗</a> sayfasını aç. Kodu buraya yaz veya telefonda QR’ı tara.</p>
             <label for="reader-code">Kobo ekranındaki kod</label><input id="reader-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-describedby="reader-hint"><p id="reader-hint" class="hint">Kod 10 dakika geçerli. Kitap Kobo’da bağlantıya dokununca indirilir.</p><p id="reader-ready" class="delivery-reason">Önce bir EPUB veya KEPUB yükle.</p><button id="send-reader" type="button" class="secondary" disabled>Uygula ve Kobo’ya gönder ↗</button>
           </section><section><h4>E-posta ile gönder</h4><div class="mail-modes" role="group" aria-label="Gönderim hedefi"><button id="mode-email" type="button" aria-pressed="true">E-postama gönder</button><button id="mode-kindle" type="button" aria-pressed="false">Kindle’a gönder</button></div><p id="mail-help">Gönderim ayarları alınıyor…</p>
             <div id="mail-code-panel" hidden>
               <div class="step-label">1 kitap · 1 kod · 1 gönderim</div>
-              <label for="verification-email"><span id="verification-label">E-posta adresin</span></label><input id="verification-email" type="email" maxlength="254" autocomplete="email" placeholder="ornek@gmail.com" aria-describedby="verification-hint">
+              <label for="verification-email"><span id="verification-label">E-posta adresin</span></label><input id="verification-email" type="email" maxlength="254" autocomplete="email" placeholder="ornek@gmail.com" aria-describedby="verification-hint verification-email-error"><small id="verification-email-error" class="date-error" hidden></small>
               <p id="verification-hint" class="hint">Kod ve düzenlenen kitap bu adrese gelir.</p>
-              <div id="kindle-target" hidden><label for="code-recipient">Kindle adresin</label><input id="code-recipient" type="email" maxlength="254" autocomplete="off" placeholder="adresin@kindle.com">
-              <p class="hint">@kindle.com adresini Amazon hesabından öğren. Künye’nin gönderici adresini Amazon’daki onaylı gönderenlerine ekle.</p></div>
+              <div id="kindle-target" hidden><label for="code-recipient">Kindle adresin</label><input id="code-recipient" type="email" maxlength="254" autocomplete="off" placeholder="adresin@kindle.com" aria-describedby="code-recipient-error kindle-hint"><small id="code-recipient-error" class="date-error" hidden></small>
+              <p class="hint" id="kindle-hint">@kindle.com adresini Amazon hesabından öğren. Künye’nin gönderici adresini Amazon’daki onaylı gönderenlerine ekle.</p></div>
               <button id="request-mail-code" type="button" class="primary" disabled>Kod al</button>
               <div class="otp-entry"><label for="mail-code">E-postana gelen kod</label><input id="mail-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 haneli kod" disabled aria-describedby="mail-code-status"><p id="mail-code-status" class="delivery-reason" aria-live="polite">Kitabını seç, adresleri yaz ve Kod al’a bas.</p></div>
               <button id="send-with-code" type="button" class="primary" disabled>Kodu doğrula ve kitabı gönder ↗</button>

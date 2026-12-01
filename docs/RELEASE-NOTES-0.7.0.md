@@ -29,4 +29,4 @@ NAS paketindekiyle aynıdır. GitHub CI ve 0.7.0 imaj yayını bu hazırlıkta b
 Mevcut BookOrbit sağlayıcı anahtarı ve API yolları korunur. Güncellemede kendi
 Compose ağ/IP ve özel .env ayarlarınızı koruyun; yeni Gmail anahtarı gerekmiyor.
 E-posta varsayılan olarak kapalıdır. Kendi SMTP hesabınızla açılır.
-[Kurulum](../README.md) · [Babil incelemesi](BABIL.md).
+[Kurulum](../README.md) · [Babil incelemesi](https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/blob/v0.7.0/docs/BABIL.md).

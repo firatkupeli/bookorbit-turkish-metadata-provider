@@ -1,6 +1,5 @@
 import asyncio
 import math
-import re
 import time
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -48,13 +47,11 @@ class SourceHttpClient:
         images=False,
         text_encoding="utf-8",
         allow_missing_robots=False,
-        json_data=False,
     ):
         self.settings = settings
         self.client = client
         self.site = site
         self.images = images
-        self.json_data = json_data
         self.text_encoding = text_encoding
         self.allow_missing_robots = images and allow_missing_robots
         self._lock = asyncio.Lock()
@@ -71,37 +68,9 @@ class SourceHttpClient:
             raise ProviderError("source_rate_limited", 429, math.ceil(remaining))
 
     async def _raw(self, url: str, robots: bool = False) -> str | bytes:
-        babil_asset = self.images and self.site == "https://babil.com" and not robots
-        if babil_asset:
-            if not re.fullmatch(
-                r"https://babil\.com/catalog-api/bucket/bookCovers/download/"
-                r"catalog%2[Ff]book-covers%2[Ff][\w-]+\.(?:jpg|jpeg|png)",
-                url,
-            ):
-                raise ProviderError("unsafe_source_url")
         for _ in range(4):
-            parsed = urlsplit(url)
-            signed_asset = (
-                babil_asset and parsed.netloc == "mindbricks-babil-eu.s3.eu-central-1.amazonaws.com"
-            )
-            if signed_asset:
-                if (
-                    parsed.scheme != "https"
-                    or parsed.fragment
-                    or not re.fullmatch(
-                        r"/catalog/book-covers/[\w-]+\.(?:jpg|jpeg|png)", parsed.path
-                    )
-                ):
-                    raise ProviderError("unsafe_source_url")
-            else:
-                validate_url(url, self.site)
-                if babil_asset and not re.fullmatch(
-                    r"https://babil\.com/catalog-api/bucket/bookCovers/download/"
-                    r"catalog%2[Ff]book-covers%2[Ff][\w-]+\.(?:jpg|jpeg|png)",
-                    url,
-                ):
-                    raise ProviderError("unsafe_source_url")
-            if not robots and not signed_asset and self._policy is not None:
+            validate_url(url, self.site)
+            if not robots and self._policy is not None:
                 if not self._policy.can_fetch(self.settings.user_agent, url):
                     raise ProviderError("source_robots_disallowed", 503)
             async with self._lock:
@@ -114,10 +83,7 @@ class SourceHttpClient:
                     self.settings.source_interval_seconds, self._crawl_delay
                 )
                 try:
-                    headers = (
-                        {"Accept": "application/json"} if self.json_data and not robots else {}
-                    )
-                    async with self.client.stream("GET", url, headers=headers) as response:
+                    async with self.client.stream("GET", url) as response:
                         # Pace from received headers too: a busy event loop may delay dispatch.
                         self._next_start = time.monotonic() + max(
                             self.settings.source_interval_seconds, self._crawl_delay
@@ -146,7 +112,7 @@ class SourceHttpClient:
                             valid = (
                                 kind in ("image/jpeg", "image/png")
                                 if self.images
-                                else kind == ("application/json" if self.json_data else "text/html")
+                                else kind == "text/html"
                             )
                             if not valid:
                                 raise ProviderError("source_invalid_content_type")
