@@ -294,6 +294,8 @@ def install_web(app, authorize):
     async def asset(filename: str):
         if filename not in (
             "app.js",
+            "queue.js",
+            "zip.js",
             "kepub.js",
             "style.css",
             "dates.js",

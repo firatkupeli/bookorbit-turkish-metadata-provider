@@ -1,0 +1,28 @@
+{
+  "version": "0.9.0",
+  "stage": "NAS-user-accepted-awaiting-GitHub-upload",
+  "localTestsPassed": 365,
+  "nasAcceptance": "passed-user-reported",
+  "runtimeMatchesAcceptedNAS": true,
+  "runtimeChangedForPublication": false,
+  "baseCommit": "c3c20f065041f374f9ab88e5026d4bd5928d5362",
+  "dependabotUpdatesPreserved": 5,
+  "existingMainTests": [
+    {
+      "id": 46883660206,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46883660206",
+      "sha": "c3c20f065041f374f9ab88e5026d4bd5928d5362"
+    }
+  ],
+  "githubCIFor090": "pending-upload",
+  "imagePublication": "pending",
+  "anonymousImagePull": "pending",
+  "physicalKindleDelivery": "not-independently-verified",
+  "physicalARM64": "not-tested",
+  "publicationChanges": [
+    "README and release documentation",
+    "current main GitHub Actions workflows"
+  ]
+}

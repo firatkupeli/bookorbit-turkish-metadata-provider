@@ -1,6 +1,6 @@
-# 0.8.0 yayın hazırlığı
+# 0.9.0 yayın hazırlığı
 
-NAS kabulü kullanıcı tarafından başarılı bildirildi. Yayın paketi bu çalışma kodunu kullanır. Üç eski Babil dosyası kaldırılacak. Son commit için Tests başarılı olduktan sonra v0.8.0 etiketiyle Pre-release hazırlanır. Publish container ve oturumsuz GHCR çekimi doğrulanınca Azure güncellemesine geçilir.
+NAS kabulü kullanıcı tarafından başarılı bildirildi. Yayın paketi aynı çalışma kodunu kullanır. Main dalındaki beş Dependabot güncellemesi korundu. Bu sürümde silinecek dosya yok. Son yükleme commit'inin Tests sonucu başarılı olduktan sonra v0.9.0 etiketiyle Pre-release hazırlanır. Publish container ve oturumsuz GHCR çekimi doğrulanınca Azure güncellemesine geçilir.
 
 ## Kaynak paketi oluşturma
 

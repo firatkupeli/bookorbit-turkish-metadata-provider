@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Künye · Kitabının bilgileri, yerli yerinde</title>
-  <link rel="stylesheet" href="/assets/style.css?v=__ASSET_TAG__"><script src="/assets/dates.js?v=__ASSET_TAG__" defer></script><script src="/assets/app.js?v=__ASSET_TAG__" defer></script>
+  <link rel="stylesheet" href="/assets/style.css?v=__ASSET_TAG__"><script src="/assets/dates.js?v=__ASSET_TAG__" defer></script><script src="/assets/queue.js?v=__ASSET_TAG__" defer></script><script src="/assets/app.js?v=__ASSET_TAG__" defer></script>
   <script src="/assets/appearance.js?v=__ASSET_TAG__" defer></script>
 </head>
 <body data-asset-tag="__ASSET_TAG__">
-  <header class="topbar"><a class="brand" href="/" aria-label="Künye ana sayfa"><span class="brand-icon">K<sup>◦</sup></span><strong>Künye</strong></a><span class="beta">EPUB & KEPUB ATÖLYESİ · 0.8.0 ÖNİZLEME</span><a class="reader-nav" href="/k" target="_blank" rel="noopener">Kobo’da kitap al ↗</a><a class="source-link" href="https://github.com/firatkupeli/bookorbit-turkish-metadata-provider" target="_blank" rel="noreferrer">Açık kaynak ↗</a></header>
+  <header class="topbar"><a class="brand" href="/" aria-label="Künye ana sayfa"><span class="brand-icon">K<sup>◦</sup></span><strong>Künye</strong></a><span class="beta">EPUB & KEPUB ATÖLYESİ · 0.9.0 ÖNİZLEME</span><a class="reader-nav" href="/k" target="_blank" rel="noopener">Kobo’da kitap al ↗</a><a class="source-link" href="https://github.com/firatkupeli/bookorbit-turkish-metadata-provider" target="_blank" rel="noreferrer">Açık kaynak ↗</a></header>
   <main>
     <section class="appearance-bar" aria-label="Görünüm seçenekleri"><p>Daha rahat oku, kendi görünümünü seç.</p><button id="theme-toggle" class="appearance-icon" type="button" aria-label="Koyu temaya geç" title="Koyu temaya geç" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button><button id="font-toggle" class="appearance-icon" type="button" aria-label="Yazıyı büyüt" title="Yazıyı büyüt" aria-pressed="false"><span class="small-a" aria-hidden="true">A</span><span class="large-a" aria-hidden="true">A</span></button></section>
     <section class="intro"><div><p class="eyebrow">KÜTÜPHANENE KÜÇÜK BİR ÖZEN</p><h1>Bir bakışta karşılaştır.<br> <em>İçine sineni kullan.</em></h1></div><p>Kitabını yükle, doğru baskıyı bul.<br>Değişecek alanları seç ve yeni dosyanı indir.</p></section>
+    <div id="batch-progress" class="batch-progress" hidden><progress id="batch-meter" max="1" value="0" aria-label="Toplu işlem ilerlemesi"></progress><button id="batch-stop" type="button" class="secondary">İşlemi durdur</button></div>
     <p id="status" class="status" role="status" aria-live="polite">Başlamak için bir EPUB veya KEPUB seç.</p>
     <div class="notice" id="notice" hidden>
       <span id="notice-text"></span>
@@ -19,10 +20,25 @@
     <div id="workspace" class="workspace">
       <aside class="sidebar">
         <section class="panel book-panel"><div class="panel-title"><span class="eyebrow">KİTABIN</span><span id="version" class="muted">EPUB 2 / 3</span></div>
-          <label id="dropzone" class="dropzone" tabindex="0" role="button"><input id="file" type="file" accept=".epub,.kepub,.kepub.epub,application/epub+zip" hidden><span class="upload-symbol">↑</span><strong>EPUB veya KEPUB seç</strong><small>Buraya da bırakabilirsin · En fazla 25 MiB</small></label>
-          <div id="book-preview" hidden><div class="book-summary"><img id="book-thumb" alt="Yüklenen kitabın kapağı" hidden><div><strong id="book-title"></strong><p id="filename"></p><label class="change-file" for="file">Başka kitap seç ↗</label></div></div></div>
+          <label id="dropzone" class="dropzone" tabindex="0" role="button"><input id="file" type="file" accept=".epub,.kepub,.kepub.epub,application/epub+zip" multiple hidden><span class="upload-symbol">↑</span><strong>EPUB veya KEPUB seç</strong><small>Birden fazla kitap seçebilirsin · Dosya başına en fazla 25 MiB</small></label>
+          <div id="book-preview" hidden><div class="book-summary"><img id="book-thumb" alt="Yüklenen kitabın kapağı" hidden><div><strong id="book-title"></strong><p id="filename"></p><label class="change-file" for="file">Kitap ekle ↗</label></div></div></div>
           <p class="privacy">Düzenleme dosyaları işlem sonrası saklanmaz. Kobo’ya gönderirsen dosya en fazla 10 dakika tutulur. E-posta gönderimi dosyayı seçtiğin adrese iletir.</p>
           <details class="connection"><summary>Bağlantı ayarı</summary><label for="token">Sağlayıcı erişim anahtarı</label><input id="token" type="password" autocomplete="off" placeholder="AUTH_TOKEN ayarlıysa gir"></details>
+        </section>
+        <section id="queue-panel" class="panel queue-panel" hidden aria-labelledby="queue-title">
+          <div class="panel-title"><h2 id="queue-title">Kitaplarım</h2><span id="queue-summary" aria-live="polite"></span></div>
+          <p class="hint">Kuyruk bu sekmede tutulur. Sayfayı kapatmadan hazır kitaplarını indir.</p>
+          <label class="queue-select"><input id="queue-select-all" type="checkbox" checked> Tümünü seç</label>
+          <div id="book-queue" class="book-queue" aria-label="Yüklenen kitaplar"></div>
+          <div id="batch-controls" hidden>
+            <label for="batch-source">Toplu arama kaynağı</label>
+            <select id="batch-source"><option value="auto">Otomatik</option><option value="kitapyurdu">Kitapyurdu</option><option value="kitapsec">Kitapseç</option><option value="all">Tüm kaynaklar</option></select>
+            <details class="batch-fields"><summary>Uygulanacak alanlar</summary><div id="batch-fields"></div></details>
+            <label class="queue-select"><input id="batch-cover" type="checkbox"> Kaynak kapaklarını da kullan</label>
+            <p class="hint" id="batch-cover-hint">Mevcut kapaklar korunur. Kapak tercihini her kitapta ayrıca değiştirebilirsin.</p>
+            <button id="batch-fetch" type="button" class="primary">Seçilenlerin bilgilerini bul</button>
+            <button id="batch-download" type="button" class="secondary" disabled>Hazır olanları ZIP indir</button>
+          </div>
         </section>
         <section class="panel search-panel"><div class="panel-title"><span class="eyebrow">DOĞRU BASKIYI BUL</span><span id="source-label" class="source-pill">Otomatik</span></div>
           <form id="search-form"><label for="source-select">Arama kaynağı</label><select id="source-select"><option value="auto" selected>Otomatik · Önce Kitapyurdu</option><option value="kitapyurdu">Kitapyurdu</option><option value="kitapsec">Kitapseç · Deneysel</option><option value="all">Tüm kaynaklar</option></select><label for="search-isbn">ISBN</label><input id="search-isbn" inputmode="numeric" placeholder="978…" maxlength="64"><div class="search-pair"><div><label for="search-title">Kitap adı</label><input id="search-title" placeholder="Örn. Şehit!" maxlength="500"></div><div><label for="search-author">Yazar</label><input id="search-author" placeholder="Örn. Kaveh Akbar" maxlength="300"></div></div><button id="search" type="submit" class="primary" disabled>Baskıları ara <span>↗</span></button><small class="hint">ISBN ile kitap adı ve yazarı birlikte girebilirsin.</small></form>
@@ -30,20 +46,32 @@
         </section>
       </aside>
       <section class="panel comparison-panel" aria-labelledby="comparison-heading">
+        <div class="workspace-tabs" role="tablist" aria-label="Kitap işlemi">
+          <button id="tab-edit" type="button" role="tab" aria-selected="true" aria-controls="edit-pane" tabindex="0">Düzenle</button>
+          <button id="tab-send" type="button" role="tab" aria-selected="false" aria-controls="send-pane" tabindex="-1">Gönder</button>
+        </div>
         <div class="comparison-heading"><div><span class="eyebrow">SENİN KİTABIN, SENİN SEÇİMİN</span><h2 id="comparison-heading">Bilgileri karşılaştır</h2><p id="match-details">Kitabını yükledikten sonra elle düzenleyebilir veya bir baskı seçebilirsin.</p></div><a id="match-link" target="_blank" rel="noreferrer" hidden>Kaynağı aç ↗</a></div>
+        <div id="edit-pane" role="tabpanel" aria-labelledby="tab-edit">
         <div class="comparison-toolbar"><div class="tabs" aria-label="Alan görünümü"><button id="show-differences" type="button" aria-pressed="false">Farklı alanlar <span id="difference-count">0</span></button><button id="show-all" type="button" aria-pressed="true">Tüm alanlar</button></div><div class="bulk-actions"><button id="fill-empty" type="button" class="secondary" disabled>Boşları doldur</button><button id="use-all" type="button" class="secondary" disabled>Tümünü kullan</button></div></div>
         <form id="edit-form"><fieldset id="metadata-fields" disabled>
           <div class="column-headings"><span>MEVCUT BİLGİ</span><span id="proposed-heading">YENİ BİLGİ · ELLE DÜZENLEYEBİLİRSİN</span></div>
           <article class="cover-row"><div class="row-heading"><div><h3>Kapak</h3><span id="cover-state" class="field-state">Korunuyor</span></div><div class="choice-buttons"><button id="cover-keep" type="button" aria-pressed="true">Koru</button><button id="cover-use" type="button" aria-pressed="false" disabled>Kullan</button></div></div><div class="cover-grid"><figure><div class="cover-stage"><img id="current-cover" alt="Mevcut kapak" hidden><span id="no-current-cover">Kapak önizlemesi yok</span></div><figcaption id="current-cover-info" class="image-metrics">Ölçü bilgisi yok</figcaption></figure><div class="proposed-cover"><div class="cover-stage"><img id="found-cover" alt="Kaynak kapağı" hidden><img id="manual-cover-image" alt="Yüklediğin kapak" hidden><span id="no-proposed-cover">Bir baskı seç veya kapak yükle</span></div><p id="proposed-cover-info" class="image-metrics">JPG / PNG · En fazla 5 MiB</p><div id="cover-source-picker" class="cover-source-picker"><label><input id="source-candidate" name="cover-candidate" type="radio" value="source" checked disabled> Kaynak kapağı</label><label><input id="manual-candidate" name="cover-candidate" type="radio" value="manual" disabled> Yüklediğim kapak</label></div><label id="manual-cover-dropzone" class="upload-cover" tabindex="0" role="button"><input id="manual-cover-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>Kapak yükle ↑</label><button id="remove-manual-cover" class="text-button" type="button" hidden>Yüklediğim kapağı kaldır</button><p id="cover-help" class="hint">Mevcut kapak korunacak.</p></div></div></article>
           <div id="comparison-fields"></div><p id="no-differences" class="no-differences" hidden>Gösterilecek farklı alan yok. Tüm alanlardan elle düzenleyebilirsin.</p>
-          <section class="output-options"><div><label for="output-format">İndirme biçimi</label><select id="output-format"><option value="original">Orijinal biçimi koru</option><option value="kepub">Kobo KEPUB (.kepub.epub)</option></select><p id="format-help" class="hint">EPUB veya mevcut KEPUB yapısı korunur.</p></div><label class="upgrade-option"><input id="upgrade-epub3" type="checkbox" role="switch"><span>EPUB 3’e yükselt<small id="upgrade-help">İsteğe bağlı · Bölüm sırası ve kitap içeriği korunur.</small></span></label></section>
+
         </fieldset></form>
-        <section class="delivery-panel" aria-labelledby="delivery-title">
+        <section class="reports"><div class="report-heading"><h3>Kitap kontrolü</h3><button id="check-book" type="button" class="text-button" disabled>Yüklenen kitabı kontrol et</button></div><div id="source-report"><p class="hint">Arşiv, içindekiler, görseller ve bağlantılar denetlenebilir.</p></div><div id="output-report" hidden></div></section>
+        </div>
+        <section id="send-pane" class="delivery-panel" role="tabpanel" aria-labelledby="tab-send" hidden>
           <h3 id="delivery-title">Okuyucuna gönder</h3>
           <p class="delivery-intro">Seçtiğin bilgiler ve kapak gönderilecek kopyaya uygulanır.</p>
-          <div class="delivery-grid"><section><h4>Kobo’ya gönder</h4><p>Kobo’nun tarayıcısında bu sitenin <a href="/k" target="_blank" rel="noopener">Kitap al ↗</a> sayfasını aç. Kodu buraya yaz veya telefonda QR’ı tara.</p>
+          <div class="delivery-targets" role="tablist" aria-label="Gönderim hedefi">
+            <button id="mode-reader" type="button" role="tab" aria-selected="true" aria-controls="reader-pane" tabindex="0">Kobo</button>
+            <button id="mode-email" type="button" role="tab" aria-selected="false" aria-controls="email-pane" tabindex="-1">E-posta</button>
+            <button id="mode-kindle" type="button" role="tab" aria-selected="false" aria-controls="email-pane" tabindex="-1">Kindle</button>
+          </div>
+          <div class="delivery-grid"><section id="reader-pane" role="tabpanel" aria-labelledby="mode-reader"><h4>Kobo’ya gönder</h4><p>Kobo’nun tarayıcısında bu sitenin <a href="/k" target="_blank" rel="noopener">Kitap al ↗</a> sayfasını aç. Kodu buraya yaz veya telefonda QR’ı tara.</p>
             <label for="reader-code">Kobo ekranındaki kod</label><input id="reader-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-describedby="reader-hint"><p id="reader-hint" class="hint">Kod 10 dakika geçerli. Kitap Kobo’da bağlantıya dokununca indirilir.</p><p id="reader-ready" class="delivery-reason">Önce bir EPUB veya KEPUB yükle.</p><button id="send-reader" type="button" class="secondary" disabled>Uygula ve Kobo’ya gönder ↗</button>
-          </section><section><h4>E-posta ile gönder</h4><div class="mail-modes" role="group" aria-label="Gönderim hedefi"><button id="mode-email" type="button" aria-pressed="true">E-postama gönder</button><button id="mode-kindle" type="button" aria-pressed="false">Kindle’a gönder</button></div><p id="mail-help">Gönderim ayarları alınıyor…</p>
+          </section><section id="email-pane" role="tabpanel" aria-labelledby="mode-email" hidden><h4 id="email-title">E-postama gönder</h4><p id="mail-help">Gönderim ayarları alınıyor…</p>
             <div id="mail-code-panel" hidden>
               <div class="step-label">1 kitap · 1 kod · 1 gönderim</div>
               <label for="verification-email"><span id="verification-label">E-posta adresin</span></label><input id="verification-email" type="email" maxlength="254" autocomplete="email" placeholder="ornek@gmail.com" aria-describedby="verification-hint verification-email-error"><small id="verification-email-error" class="date-error" hidden></small>
@@ -63,11 +91,12 @@
             <button id="refresh-delivery" type="button" class="text-button" hidden>Gönderim ayarlarını tekrar kontrol et</button>
           </section></div>
         </section>
-        <section class="reports"><div class="report-heading"><h3>Kitap kontrolü</h3><button id="check-book" type="button" class="text-button" disabled>Yüklenen kitabı kontrol et</button></div><div id="source-report"><p class="hint">Arşiv, içindekiler, görseller ve bağlantılar denetlenebilir.</p></div><div id="output-report" hidden></div></section>
+          <section class="output-options"><div><label for="output-format">İndirme biçimi</label><select id="output-format"><option value="original">Orijinal biçimi koru</option><option value="kepub">Kobo KEPUB (.kepub.epub)</option></select><p id="format-help" class="hint">EPUB veya mevcut KEPUB yapısı korunur.</p></div><label class="upgrade-option"><input id="upgrade-epub3" type="checkbox" role="switch"><span>EPUB 3’e yükselt<small id="upgrade-help">İsteğe bağlı · Bölüm sırası ve kitap içeriği korunur.</small></span></label></section>
+
       </section>
     </div>
     <footer class="page-footer">Künye · BookOrbit ile uyumlu, bağımsız ve açık kaynak. Kaynak içeriğinin hakları ilgili sahiplerine aittir.</footer>
   </main>
-  <div id="action-bar" class="action-bar"><div class="action-inner"><div><strong id="change-count" aria-live="polite">Önce bir kitap seç</strong><span id="change-detail">Orijinal dosyan korunur.</span></div><div class="final-actions"><button id="restore-original" type="button" class="text-button" disabled>İlk bilgilere dön</button><button id="download" type="submit" form="edit-form" class="primary" disabled>Uygula ve indir <span>↓</span></button></div></div></div>
+  <div id="action-bar" class="action-bar"><div class="action-inner"><div><strong id="change-count" aria-live="polite">Önce bir kitap seç</strong><span id="change-detail">Orijinal dosyan korunur.</span></div><div class="final-actions"><button id="restore-original" type="button" class="text-button" disabled>İlk bilgilere dön</button><button id="queue-ready" type="button" class="secondary" hidden>Uygula ve sıradaki</button><button id="download" type="submit" form="edit-form" class="primary" disabled>Uygula ve indir <span>↓</span></button></div></div></div>
 </body>
 </html>

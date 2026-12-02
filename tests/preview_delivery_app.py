@@ -39,6 +39,7 @@ app = create_app(
         mail_enabled=True,
         mail_code_enabled=True,
         mail_daily_limit=100,
+        api_requests_per_minute=10000,
         smtp_username="preview@example.invalid",
         smtp_password="not-a-real-password",
         mail_access_token=DEMO_KEY,
@@ -77,6 +78,9 @@ async def preview_index():
     banner = '<p class="preview-banner">YEREL ÖNİZLEME · Deneme kitabı ve kaynak verileri · '
     banner += "Gerçek e-posta gönderilmez. "
     banner += '<button id="demo-load" type="button">Deneme kitabını yükle</button></p>'
+    banner = banner.replace(
+        "</p>", '<button id="demo-batch" type="button">4 deneme kitabını yükle</button></p>'
+    )
     return HTMLResponse(
         html.replace("<main>", "<main>" + banner).replace(
             "</head>", '<script src="/preview/demo.js" defer></script></head>'
@@ -93,19 +97,23 @@ async def demo_script():
 
 
 @app.get("/preview/sample.epub", include_in_schema=False)
-async def demo_epub():
+async def demo_epub(kind: str = "exact"):
     cover = Image.new("RGB", (400, 600), "#075c7c")
     draw = ImageDraw.Draw(cover)
     draw.rectangle((25, 25, 375, 575), outline="#e6ebce", width=2)
     draw.text((50, 150), "KUNYE", fill="#fffefa", font_size=48)
     draw.text((50, 230), "Deneme kitabi", fill="#e6ebce", font_size=32)
-    draw.text((50, 510), "0.8.0 onizleme", fill="#e6ebce", font_size=22)
+    draw.text((50, 510), "0.9.0 onizleme", fill="#e6ebce", font_size=22)
     image = io.BytesIO()
     cover.save(image, "PNG")
     with EpubDocument(sample_epub(duplicate_cover=False)) as book:
         metadata = book.metadata_dict()
         metadata["published_date"] = "0101-01-01T00:00:00+00:00"
         metadata.update(title="Çığlık", authors=["İpek Şahin"], isbn=ISBN)
+        if kind == "review":
+            metadata["isbn"] = ""
+        elif kind == "missing":
+            metadata.update(title="missing", authors=[], isbn="")
         content = book.write(EpubMetadata(**metadata), image.getvalue(), upgrade_epub3=True)
     return Response(content, media_type="application/epub+zip")
 

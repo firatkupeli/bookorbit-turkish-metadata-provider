@@ -1,0 +1,41 @@
+{
+  "version": "0.9.0",
+  "status": "local preview, not deployed",
+  "base_version": "0.8.0",
+  "automated_tests": {
+    "passed": 365,
+    "warnings": 1,
+    "warning": "Existing Starlette TestClient/httpx deprecation"
+  },
+  "checks": [
+    "Ruff lint",
+    "Ruff format",
+    "uv lock --check --offline",
+    "public source input scan",
+    "Node batch-state and ZIP tests"
+  ],
+  "browser_checks": [
+    "Four synthetic EPUBs loaded into the queue",
+    "Two exact-ISBN books prepared, review and unavailable-source books retained",
+    "Per-book title edits retained when switching books",
+    "Downloaded two-book ZIP passed Python zipfile CRC validation",
+    "Both exported cover images matched the original fixture cover SHA-256",
+    "Edit/Send and Kobo/Email/Kindle tabs showed the chosen pane",
+    "Fixture email code request and one-file send succeeded without real SMTP",
+    "390 by 844 viewport with dark theme and larger text had no horizontal overflow",
+    "No console errors observed"
+  ],
+  "configuration": {
+    "generic_templates": "Only version strings changed from 0.8.0",
+    "new_environment_variables": false,
+    "deployed_services_changed": false,
+    "bookorbit_provider_key": "turkish-metadata"
+  },
+  "limits": [
+    "Queue lives in the open browser tab and is cleared on refresh",
+    "Browser samples use fixtures, not live providers",
+    "Native multi-file picker could not be automated because the browser extension lacks local file access; batch callbacks and upload-failure isolation were tested separately",
+    "Actual NAS, SMTP and physical reader tests remain pending",
+    "Docker build is left to CI or NAS because no local engine is available"
+  ]
+}

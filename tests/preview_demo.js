@@ -4,7 +4,16 @@ async function loadDemo(){
   const book=new File([await response.blob()],'Kunye-deneme.epub',{type:'application/epub+zip'});
   await loadFile(book);
 }
+async function loadDemoBatch(){
+  const files=[];
+  for(const [name,kind] of [['Deneme-1.epub','exact'],['Deneme-2.epub','exact'],['Baski-kontrol.epub','review'],['Elle-duzenle.epub','missing']]){
+    const response=await fetch('/preview/sample.epub?kind='+kind);
+    files.push(new File([await response.blob()],name,{type:'application/epub+zip'}));
+  }
+  await addBooks(files);
+}
 document.getElementById('demo-load').addEventListener('click',loadDemo);
+document.getElementById('demo-batch').addEventListener('click',loadDemoBatch);
 document.getElementById('mail-key').value='kunye-preview-local-demo-key';
 document.getElementById('verification-email').value='deneme@example.invalid';
 document.getElementById('code-recipient').value='deneme@kindle.com';
@@ -30,4 +39,4 @@ async function showMail(){
     empty.textContent='Kod al düğmesine bastığında deneme kodu burada görünür.';mailbox.append(empty);
   }
 }
-showMail();setInterval(showMail,1500);loadDemo();
+showMail();setInterval(showMail,1500);if(!new URLSearchParams(location.search).has('empty'))loadDemoBatch();

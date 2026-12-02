@@ -1,5 +1,15 @@
 # Sürüm notları
 
+## 0.9.0 — NAS-tested release candidate
+
+- Edit/Send tabs and individual Kobo, email and Kindle destination tabs.
+- Multiple EPUB/KEPUB uploads with per-book edits, cover choices and output settings.
+- Sequential metadata lookup. Only a single exact ISBN match is applied automatically; other editions await review.
+- Covers remain unchanged by default, including when using all metadata fields.
+- Prepare-and-next workflow and a ZIP of selected ready books, with duplicate-name handling.
+- A bad upload does not stop the remaining files. Progress, cancellation and bounded rate-limit retries.
+- 365 local tests and fixture-backed browser checks passed. NAS acceptance reported by the installer; CI and image publication pending. The merged Dependabot action updates are retained.
+
 ## 0.8.0 — NAS-tested release candidate
 
 - Automatic web search tries Kitapyurdu first and then Kitapseç after a failure or empty result.
