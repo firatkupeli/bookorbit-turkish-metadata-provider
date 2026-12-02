@@ -103,7 +103,7 @@ async def demo_epub(kind: str = "exact"):
     draw.rectangle((25, 25, 375, 575), outline="#e6ebce", width=2)
     draw.text((50, 150), "KUNYE", fill="#fffefa", font_size=48)
     draw.text((50, 230), "Deneme kitabi", fill="#e6ebce", font_size=32)
-    draw.text((50, 510), "0.9.0 onizleme", fill="#e6ebce", font_size=22)
+    draw.text((50, 510), "0.10.0 onizleme", fill="#e6ebce", font_size=22)
     image = io.BytesIO()
     cover.save(image, "PNG")
     with EpubDocument(sample_epub(duplicate_cover=False)) as book:

@@ -1,5 +1,15 @@
 # Sürüm notları
 
+## 0.10.0 — NAS-tested release candidate
+
+- Full-width Books, Edit and Send tabs replace the narrow book sidebar.
+- Shared selected-book context shows its title, cover, author and filename with previous/next navigation.
+- Selecting a queue row opens editing; per-book edits, cover choices and formats remain attached to each book.
+- Batch search and ZIP download stay in Books. Single-book search and comparison stay in Edit.
+- Tabs support keyboard navigation and skip unavailable stages before upload.
+- Existing backend contracts, SMTP settings and deployment networking are retained.
+- 365 local tests passed; NAS acceptance was reported by the installer. CI and image publication remain pending.
+
 ## 0.9.0 — NAS-tested release candidate
 
 - Edit/Send tabs and individual Kobo, email and Kindle destination tabs.

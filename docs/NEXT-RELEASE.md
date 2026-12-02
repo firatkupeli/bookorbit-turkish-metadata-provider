@@ -1,3 +1,3 @@
-# 0.9.0 yayın durumu
+# 0.10.0 yayın durumu
 
-Kullanıcı NAS testini başarılı bildirdi. Yayın çalışma kodu bu NAS paketiyle aynıdır. Mevcut beş Dependabot güncellemesi korundu; .github dosyaları güncel main ile aynıdır. GitHub'a yükleme, son commit için Tests ve etiketin imaj yayını henüz yapılmadı.
+Kullanıcı NAS testini başarılı bildirdi. Yayın paketi aynı çalışma kodunu içerir. Kitaplar/Düzenle/Gönder sekmeleri ve ortak seçili-kitap şeridi hazırdır. GitHub'a yükleme ve son commit için Tests, etiket yayını ve anonim imaj çekimi bekleniyor. Ağ, IP, Gmail ve BookOrbit bağlantıları korunmalıdır.

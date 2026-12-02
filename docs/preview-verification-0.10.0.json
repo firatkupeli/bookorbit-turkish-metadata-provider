@@ -1,0 +1,31 @@
+{
+  "version": "0.10.0",
+  "baseVersion": "0.9.0",
+  "stage": "local preview, not deployed",
+  "automatedTestsPassed": 365,
+  "browserChecks": [
+    "Three tabs and row-to-edit navigation",
+    "Per-book title retained across previous/next navigation",
+    "Selected-book title and cover shown in shared header",
+    "Send destination tabs show the selected target",
+    "Batch lookup prepares two exact ISBN matches and retains review/manual entries",
+    "Two-book ZIP downloaded and inspected with Python zipfile",
+    "Original cover SHA-256 preserved in both exported books",
+    "Keyboard ArrowRight moves from Books to Edit",
+    "Full-width queue with no inner scroll",
+    "390 by 844 dark theme and larger text without horizontal overflow",
+    "No console errors in completed flow"
+  ],
+  "desktopWidths": {
+    "workspace": 1420,
+    "queue": 1325
+  },
+  "networkAndMailTemplates": "Only version strings changed",
+  "newEnvironmentVariables": false,
+  "deployedServicesChanged": false,
+  "limits": [
+    "Fixture-backed preview does not send real mail or contact live catalogues",
+    "NAS acceptance, physical reader tests and image publication pending",
+    "Queue lives in this browser tab and is cleared on refresh"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "version": "0.10.0",
+  "stage": "NAS-user-accepted-awaiting-GitHub-upload",
+  "localTestsPassed": 365,
+  "nasAcceptance": "passed-user-reported",
+  "runtimeMatchesAcceptedNAS": true,
+  "runtimeChangedForPublication": false,
+  "baseCommit": "5dd9c2483571de1e1eb219e2fd0a324f12642ae1",
+  "dependabotUpdatesPreserved": 5,
+  "existingMainTests": [
+    {
+      "id": 46974531521,
+      "sha": "5dd9c2483571de1e1eb219e2fd0a324f12642ae1",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46974531521"
+    },
+    {
+      "id": 46883660206,
+      "sha": "c3c20f065041f374f9ab88e5026d4bd5928d5362",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46883660206"
+    },
+    {
+      "id": 46883580715,
+      "sha": "8aaa12393bb8074c6d18b01412f6929d6d4c597b",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/actions/runs/46883580715"
+    }
+  ],
+  "githubCIFor010": "pending-upload",
+  "imagePublication": "pending",
+  "anonymousImagePull": "pending",
+  "physicalKindleDelivery": "not-independently-verified",
+  "physicalARM64": "not-tested",
+  "publicationChanges": [
+    "README and release documentation",
+    "current main GitHub Actions workflows"
+  ]
+}

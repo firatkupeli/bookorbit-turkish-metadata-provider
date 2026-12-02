@@ -81,6 +81,25 @@ assert.equal(run('metadata().title'), 'Birinci kitaba özel');
 assert.equal(run('metadata().published_date'), '2025-02-27T12:30:00+03:00');
 assert.equal(run('coverUsed'), true);
 assert.equal(run("$('output-format').value"), 'kepub');
+run("selectEditorView('send');codeJob={id:'retained',expires:Date.now()+10000};selectEditorView('books');selectEditorView('edit');");
+assert.equal(run("$('books-pane').hidden"), true);
+assert.equal(run("$('edit-pane').hidden"), false);
+assert.equal(run("$('send-pane').hidden"), true);
+assert.equal(run('codeJob.id'), 'retained');
+assert.equal(run('metadata().title'), 'Birinci kitaba özel');
+assert.equal(run("$('book-title').textContent"), 'Birinci kitaba özel');
+assert.equal(run("$('book-thumb').src"), 'blob:first-cover');
+run('navigateBook(1)');
+assert.equal(run('activeEntry.id'), 'iki');
+assert.equal(run('codeJob'), null);
+assert.equal(run("$('book-title').textContent"), 'iki');
+run('navigateBook(-1)');
+assert.equal(run('metadata().title'), 'Birinci kitaba özel');
+run("selectEditorView('books')");
+assert.equal(run("$('action-bar').hidden"), true);
+run("selectEditorView('edit')");
+assert.equal(run("$('action-bar').hidden"), false);
+console.log('Three panels, selected-book context and next/previous navigation passed.');
 
 run(`
 coverUsed=false;coverId='kitapsec:9786255539007';

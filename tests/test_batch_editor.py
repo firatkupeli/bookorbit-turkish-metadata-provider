@@ -4,6 +4,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 
 from app.api import create_app
@@ -42,8 +43,19 @@ def test_batch_assets_are_served_and_bookorbit_contract_is_preserved():
     with TestClient(create_app(Settings(_env_file=None))) as client:
         home = client.get("/")
         assert home.status_code == 200
-        for marker in ('id="tab-edit"', 'id="tab-send"', 'id="batch-cover"', " multiple "):
+        for marker in ('id="tab-books"', 'id="tab-edit"', 'id="tab-send"', 'id="batch-cover"'):
             assert marker in home.text
+        page = BeautifulSoup(home.text, "html.parser")
+        assert page.find(id="file").has_attr("multiple")
+        assert page.find(id="tab-books")["aria-selected"] == "true"
+        assert page.find(id="tab-edit").has_attr("disabled")
+        for view in ("books", "edit", "send"):
+            assert page.find(id=view + "-pane")["aria-labelledby"] == "tab-" + view
+        assert page.find(id="queue-panel").find_parent(id="books-pane")
+        assert page.find(id="search-form").find_parent(id="edit-pane")
+        assert page.find(id="book-thumb").find_parent(id="selected-book-context")
+        identifiers = [element["id"] for element in page.select("[id]")]
+        assert len(identifiers) == len(set(identifiers))
         for asset in ("queue.js", "zip.js"):
             assert client.get("/assets/" + asset).status_code == 200
         assert client.get("/provider/info").json()["key"] == "turkish-metadata"

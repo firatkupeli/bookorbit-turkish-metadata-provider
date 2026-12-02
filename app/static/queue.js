@@ -5,7 +5,7 @@ let activeEntry = null;
 let batchRunning = false;
 let batchStopped = false;
 let searchResults = null;
-let editorView = 'edit';
+let editorView = 'books';
 let deliveryTarget = 'reader';
 
 function captureFields() {
@@ -124,7 +124,8 @@ function makeQueueRow(entry) {
   const title = node('strong');
   const detail = node('span');
   const description = node('span', undefined, 'queue-description');
-  description.append(title, node('small', entry.file.name, 'queue-filename'), detail);
+  const author = node('span', undefined, 'queue-author');
+  description.append(title, node('small', entry.file.name, 'queue-filename'), author, detail);
   if (entry.current?.cover) {
     const thumbnail = node('img');
     thumbnail.src = entry.current.cover;
@@ -132,13 +133,17 @@ function makeQueueRow(entry) {
     button.append(thumbnail);
   }
   button.append(description);
-  button.addEventListener('click', () => {if (!busy) activateBook(entry);});
+  button.addEventListener('click', () => {
+    if (busy) return;
+    activateBook(entry);
+    selectEditorView('edit');
+  });
   const remove = node('button', '×', 'queue-remove');
   remove.type = 'button';
   remove.setAttribute('aria-label', 'Listeden kaldır: ' + entry.file.name);
   remove.addEventListener('click', () => {if (!busy) removeBook(entry);});
   row.append(check, button, remove);
-  entry.row = {row, check, button, title, detail};
+  entry.row = {row, check, button, title, author, detail};
   $('book-queue').append(row);
 }
 
@@ -155,13 +160,15 @@ function renderQueue() {
   $('queue-select-all').disabled = !valid.length || busy;
   for (const entry of books) {
     if (!entry.row) makeQueueRow(entry);
-    const {row, check, button, title, detail} = entry.row;
+    const {row, check, button, title, author, detail} = entry.row;
     check.checked = entry.checked;
     check.disabled = !entry.current;
     button.disabled = !entry.current;
     button.setAttribute('aria-current', String(entry === activeEntry));
     row.dataset.stage = entry.stage;
     title.textContent = entryTitle(entry);
+    const savedAuthors = entry.editor?.fields.authors;
+    author.textContent = (savedAuthors?.choice.use ? savedAuthors.value.split('\n') : entry.current?.metadata.authors || []).filter(Boolean).join(' · ') || 'Yazar bilgisi yok';
     detail.textContent = entry.message;
     detail.title = entry.file.name + ' · ' + entry.message;
   }
@@ -170,6 +177,38 @@ function renderQueue() {
   $('batch-download').textContent = 'Hazır olanları ZIP indir (' + ready.length + ')';
   $('queue-ready').hidden = valid.length < 2;
   $('queue-ready').disabled = !file || busy || (choices.published_date.use && Boolean(KunyeDates.error(inputValue('published_date'))));
+  renderBookContext();
+}
+
+function renderBookContext() {
+  const valid = books.filter(entry => entry.current);
+  const index = valid.indexOf(activeEntry);
+  $('books-count').textContent = books.length ? '(' + books.length + ')' : '';
+  $('selected-book-context').hidden = !file;
+  for (const view of ['edit', 'send']) $('tab-' + view).disabled = !file;
+  if (file) {
+    const data = metadata();
+    $('book-title').textContent = data.title || file.name;
+    $('context-authors').textContent = data.authors.join(' · ') || 'Yazar bilgisi yok';
+    $('filename').textContent = file.name;
+    const cover = coverUsed && chosenCover().ready ? chosenCover().url : current.cover;
+    $('book-thumb').hidden = !cover;
+    $('context-cover-empty').hidden = Boolean(cover);
+    if (cover) $('book-thumb').src = cover;
+    else $('book-thumb').removeAttribute('src');
+  }
+  $('context-position').textContent = index >= 0 ? (index + 1) + ' / ' + valid.length : '';
+  $('context-previous').disabled = busy || index <= 0;
+  $('context-next').disabled = busy || index < 0 || index >= valid.length - 1;
+  $('context-edit').hidden = editorView !== 'books';
+  $('context-edit').disabled = busy || !file;
+}
+
+function navigateBook(direction) {
+  if (busy) return;
+  const valid = books.filter(entry => entry.current);
+  const next = valid[valid.indexOf(activeEntry) + direction];
+  if (next) activateBook(next);
 }
 
 function resetEditor() {
@@ -197,6 +236,7 @@ function resetEditor() {
   renderMatch();
   renderSearchResults(null);
   clearCodeJob('Kitabını seç, adresini yaz ve Kod al’a bas.');
+  selectEditorView('books');
   renderState();
 }
 
@@ -422,14 +462,17 @@ async function downloadQueue() {
 }
 
 function selectEditorView(view) {
+  if (!['books', 'edit', 'send'].includes(view) || (view !== 'books' && !file)) return;
   editorView = view;
-  $('edit-pane').hidden = view !== 'edit';
-  $('send-pane').hidden = view !== 'send';
-  for (const key of ['edit', 'send']) {
+  $('workspace').dataset.view = view;
+  for (const key of ['books', 'edit', 'send']) {
+    $(key + '-pane').hidden = view !== key;
     $('tab-' + key).setAttribute('aria-selected', String(view === key));
     $('tab-' + key).tabIndex = view === key ? 0 : -1;
   }
-  $('comparison-heading').textContent = view === 'edit' ? 'Bilgileri karşılaştır' : 'Okuyucuna gönder';
+  $('action-bar').hidden = view === 'books';
+  $('output-options').hidden = view === 'books';
+  renderBookContext();
 }
 
 function selectDeliveryTarget(target) {
@@ -453,17 +496,19 @@ function selectDeliveryTarget(target) {
 }
 
 function bindTabKeys(ids, select) {
-  for (const [index, id] of ids.entries()) {
+  for (const id of ids) {
     $(id).addEventListener('keydown', event => {
+      const enabled = ids.filter(key => !$(key).disabled);
+      const index = enabled.indexOf(id);
       let next;
-      if (event.key === 'ArrowRight') next = (index + 1) % ids.length;
-      else if (event.key === 'ArrowLeft') next = (index - 1 + ids.length) % ids.length;
+      if (event.key === 'ArrowRight') next = (index + 1) % enabled.length;
+      else if (event.key === 'ArrowLeft') next = (index - 1 + enabled.length) % enabled.length;
       else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = ids.length - 1;
+      else if (event.key === 'End') next = enabled.length - 1;
       else return;
       event.preventDefault();
-      select(ids[next]);
-      $(ids[next]).focus();
+      select(enabled[next]);
+      $(enabled[next]).focus();
     });
   }
 }
@@ -493,8 +538,13 @@ function installQueue() {
     $('batch-stop').disabled = true;
     status('İşlem durduruluyor…');
   });
-  for (const view of ['edit', 'send']) $('tab-' + view).addEventListener('click', () => selectEditorView(view));
+  for (const view of ['books', 'edit', 'send']) $('tab-' + view).addEventListener('click', () => selectEditorView(view));
+  $('context-previous').addEventListener('click', () => navigateBook(-1));
+  $('context-next').addEventListener('click', () => navigateBook(1));
+  $('context-edit').addEventListener('click', () => selectEditorView('edit'));
+  $('add-more-books').addEventListener('click', () => $('file').click());
   for (const target of ['reader', 'email', 'kindle']) $('mode-' + target).addEventListener('click', () => selectDeliveryTarget(target));
-  bindTabKeys(['tab-edit', 'tab-send'], id => selectEditorView(id.slice(4)));
+  bindTabKeys(['tab-books', 'tab-edit', 'tab-send'], id => selectEditorView(id.slice(4)));
   bindTabKeys(['mode-reader', 'mode-email', 'mode-kindle'], id => selectDeliveryTarget(id.slice(5)));
+  selectEditorView('books');
 }

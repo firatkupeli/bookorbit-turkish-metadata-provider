@@ -5,28 +5,28 @@
 Upload a book, find its edition, choose **Keep / Use** for each field, then
 download an edited EPUB or Kobo KEPUB. Also works as a BookOrbit metadata provider.
 
-**0.9.0.** Edit/Send tabs and batch editing with covers kept by default. The NAS-tested source is ready for publication. [Batch guide](docs/BATCH-0.9.0.md).
+**0.10.0.** Full-width Books, Edit and Send tabs with shared selected-book context. [Workflow guide](docs/THREE-TABS-0.10.0.md).
 
 ## Run the published image
 
 With Docker installed, run this command:
 
 ```sh
-docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.9.0
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.10.0
 ```
 
-**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.9.0 image is available after the v0.9.0 Publish container workflow succeeds. Before publication, build from source below.
+**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.10.0 image is available after the v0.10.0 Publish container workflow succeeds. Before publication, build from source below.
 
-[0.9.0 release notes](docs/RELEASE-NOTES-0.9.0.md) · [Validation scope](docs/publication-verification-0.9.0.json)
+[0.10.0 release notes](docs/RELEASE-NOTES-0.10.0.md) · [Validation scope](docs/publication-verification-0.10.0.json)
 
-**Automatic search (0.8.0).** Künye searches Kitapyurdu first, then tries Kitapseç if the first source fails or finds no matches. Each result shows its source and flags an exact ISBN match. If neither source returns a book, continue editing manually. Exports retain the uploaded name with a `-kunye` suffix, for example `My Book-kunye.kepub.epub`.
+**Automatic search.** Künye searches Kitapyurdu first, then tries Kitapseç if the first source fails or finds no matches. Each result shows its source and flags an exact ISBN match. If neither source returns a book, continue editing manually. Exports retain the uploaded name with a `-kunye` suffix, for example `My Book-kunye.kepub.epub`.
 
 ### Docker Compose
 
-After the 0.9.0 tag and image are published, download just the Compose file and start it:
+After the 0.10.0 tag and image are published, download just the Compose file and start it:
 
 ```sh
-curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.9.0/compose.quickstart.yaml
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.10.0/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
@@ -37,11 +37,19 @@ Open [localhost:8080](http://localhost:8080). Choose one installation method. Th
 For development or to try the preview, open a terminal in the source directory containing the Dockerfile:
 
 ```sh
-docker build -t kunye:0.9.0-preview .
-docker run -d --name kunye-preview -p 127.0.0.1:18089:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.9.0-preview
+docker build -t kunye:0.10.0-preview .
+docker run -d --name kunye-preview -p 127.0.0.1:18090:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.10.0-preview
 ```
 
-[Open the preview](http://localhost:18089). Append `/healthz` to check the service.
+[Open the preview](http://localhost:18090). Append `/healthz` to check the service.
+
+## Books, Edit and Send
+
+- **Kitaplar (Books):** upload files, manage the full-width list, fetch shared metadata and download ready books as a ZIP.
+- **Düzenle (Edit):** open a book from the list, find an edition, and choose Keep/Use for its fields and cover.
+- **Gönder (Send):** send the selected book to Kobo, email or Kindle.
+
+The shared header shows the selected title, cover, author and filename. Previous/next buttons retain each book's edits and output settings. Switching these three tabs keeps a pending email code; another file or recipient needs a new code. [Workflow guide](docs/THREE-TABS-0.10.0.md).
 
 ## Batch editing
 
@@ -61,8 +69,8 @@ For a new installation sharing BookOrbit’s Docker network:
 1. After publication, download the configuration into an empty directory.
 
    ```sh
-   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.9.0/compose.yaml
-   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.9.0/.env.example
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.10.0/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.10.0/.env.example
    ```
 
 2. Set `BOOKORBIT_NETWORK=YOUR_EXISTING_DOCKER_NETWORK`.
