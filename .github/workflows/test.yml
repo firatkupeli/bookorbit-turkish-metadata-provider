@@ -38,6 +38,9 @@ jobs:
           node --check app/static/dates.js
           node --check app/static/receive.js
           node --check app/static/appearance.js
+          node --check app/static/work.js
+          node --check app/static/work-store.js
+          node --check app/static/repair.js
           node --check tests/preview_demo.js
           node tools/test_editor_dates.mjs
       - name: Run offline tests
