@@ -193,8 +193,14 @@ def inspect_book(book):
                     path,
                 )
             checked += 1
-        except PARSE_ERRORS:
-            issue("error", "invalid_xml", "Bu bölüm veya kaynak güvenle okunamadı.", path)
+        except PARSE_ERRORS as error:
+            message = "Bu bölüm veya kaynağın XML yapısı güvenle okunamadı."
+            position = getattr(error, "position", None)
+            if position:
+                message += f" Satır {position[0]}, sütun {position[1] + 1}."
+            elif isinstance(error, DefusedXmlException):
+                message += " Desteklenmeyen DTD veya entity tanımı var."
+            issue("error", "invalid_xml", message, path)
         finally:
             if document is not None:
                 document.unlink()

@@ -1,14 +1,15 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let rawDate='',delivery={reader:false,mail:false,mail_codes:false,mail_preview:false,loaded:false};
-const fields = ['title','authors','translators','publisher','series_name','series_index','isbn','published_date','language','description'];
-const labels = {title:'Kitap adı',authors:'Yazarlar',translators:'Çevirmenler',publisher:'Yayınevi',series_name:'Seri adı',series_index:'Seri no',isbn:'ISBN',published_date:'Yayın tarihi',language:'Dil',description:'Açıklama'};
+const fields = ['title','authors','translators','publisher','series_name','series_index','isbn','published_date','language','tags','description'];
+const labels = {title:'Kitap adı',authors:'Yazarlar',translators:'Çevirmenler',publisher:'Yayınevi',series_name:'Seri adı',series_index:'Seri no',isbn:'ISBN',published_date:'Yayın tarihi',language:'Dil',tags:'Etiketler / Konular',description:'Açıklama'};
 const sourceNames = {kitapyurdu:'Kitapyurdu',kitapsec:'Kitapseç',auto:'Otomatik',all:'Tüm kaynaklar'};
 let mailMode='email';
 let mailRequest=null;
 let codeJob=null,codeRequest=null,codeTimer=null,resendUntil=0;
 let file=null, current=null, selected=null, busy=false, prepared=null, differenceOnly=false;
 let coverUrl=null, coverId=null, coverHash=null, coverInfo=null, coverLoading=false, loadNumber=0;
+let coverBlob=null, restoredSourceCover=false;
 let manualCover=null, manualUrl=null, manualInfo=null, manualHash=null, coverCandidate='source', coverUsed=false;
 const choices=Object.fromEntries(fields.map(id=>[id,{use:false,manual:false,offered:false}]));
 const errors={unauthorized:'Erişim anahtarı gerekli veya yanlış. Bağlantı ayarını kontrol et.',provider_busy:'Başka bir arama sürüyor. Biraz sonra tekrar dene.',editor_busy:'Başka bir kitap işleniyor. Biraz sonra tekrar dene.',provider_rate_limited:'İstek sınırına ulaşıldı. Biraz sonra tekrar dene.',source_rate_limited:'Kaynak istekleri geçici olarak sınırladı.',invalid_isbn:'ISBN kontrol basamağı geçersiz.',upload_too_large:'EPUB en fazla 25 MiB olabilir.',source_robots_disallowed:'Kaynak otomatik erişime izin vermiyor.',source_robots_unavailable:'Kaynağın erişim kuralları şu anda doğrulanamıyor.',source_access_refused:'Kaynak erişimi reddetti. Diğer kaynağı veya elle düzenlemeyi kullanabilirsin.',source_network_error:'Kaynağa bağlanılamadı.',source_timeout:'Kaynak yanıtı zaman aşımına uğradı.',search_deadline_exceeded:'Arama zaman aşımına uğradı. Biraz sonra tekrar dene.',source_search_markup_changed:'Kaynağın arama yapısı okunamadı. Diğer kaynağı deneyebilirsin.',source_book_markup_changed:'Kaynak kitap bilgisi okunamadı.',book_not_found:'Kitap kaydı bulunamadı.',query_author_or_isbn_required:'ISBN, kitap adı veya yazar gir.',same_origin_required:'Bu işlemi Künye’nin kendi sayfasından yap.'};
@@ -33,7 +34,7 @@ function status(text,error=false,notify=error){
   $('notice').hidden=false;
   if(!error)noticeTimer=setTimeout(closeNotice,6000);
 }
-function arrayField(id){return id==='authors'||id==='translators';}
+function arrayField(id){return id==='authors'||id==='translators'||id==='tags';}
 function inputValue(id){if(id==='published_date'&&!choices[id].manual)return rawDate;return arrayField(id)?$(id).value.split('\n').map(v=>v.trim()).filter(Boolean):$(id).value.trim();}
 function original(id){return current?.metadata[id]??(arrayField(id)?[]:'');}
 function same(a,b){return JSON.stringify(a??'')===JSON.stringify(b??'');}
@@ -44,9 +45,10 @@ function metadata(){return Object.fromEntries(fields.map(id=>[id,choices[id].use
 function imageLabel(info){return info?`${info.width} × ${info.height} px · ${info.format==='JPEG'?'JPG':info.format} · ${info.bytes>=1000000?(info.bytes/1000000).toFixed(2)+' MB':Math.max(1,Math.round(info.bytes/1000))+' KB'}`:'Ölçü bilgisi yok';}
 function chosenCover(){return coverCandidate==='manual'?{url:manualUrl,info:manualInfo,hash:manualHash,ready:Boolean(manualCover)}:{url:coverUrl,info:coverInfo,hash:coverHash,ready:Boolean(coverId)};}
 function coverChanged(){return coverUsed&&chosenCover().ready&&(!current?.cover_sha256||current.cover_sha256!==chosenCover().hash);}
-function exportOptions(){return {metadata:metadata(),preserve_published_date:!choices.published_date.use,cover_provider_id:coverUsed&&coverCandidate==='source'?coverId:null,expected_cover_sha256:coverUsed?chosenCover().hash:null,upgrade_epub3:$('upgrade-epub3').checked};}
-function fingerprint(){return JSON.stringify({book:activeEntry?.id,options:exportOptions(),format:$('output-format').value});}
-function invalidate(){if(activeEntry){activeEntry.stage='review';activeEntry.message='Düzenlendi · Hazırla';}prepared=null;mailRequest=null;clearCodeJob('Kitap veya seçimler değişti. Bu dosya için yeni kod al.');$('output-report').hidden=true;renderState();}
+function exportOptions(){return {metadata:metadata(),preserve_published_date:!choices.published_date.use,preserve_tags:!choices.tags.use,cover_provider_id:coverUsed&&coverCandidate==='source'&&!restoredSourceCover?coverId:null,expected_cover_sha256:coverUsed?chosenCover().hash:null,upgrade_epub3:$('upgrade-epub3').checked};}
+function workingFile(){return activeEntry?.repairFile||file;}
+function fingerprint(){return JSON.stringify({book:activeEntry?.id,repaired:Boolean(activeEntry?.repairFile),options:exportOptions(),format:$('output-format').value});}
+function invalidate(){if(activeEntry){activeEntry.stage='review';activeEntry.message='Düzenlendi · Hazırla';activeEntry.skipped=false;}prepared=null;mailRequest=null;clearCodeJob('Kitap veya seçimler değişti. Bu dosya için yeni kod al.');$('output-report').hidden=true;renderState();}
 
 async function api(path,options={}){
   const headers=new Headers(options.headers||{});headers.set('X-BookOrbit-Web','1');
@@ -59,6 +61,36 @@ async function action(message,work){
   if(busy)return;busy=true;$('workspace').inert=true;$('action-bar').inert=true;renderState();status(message);
   try{await work();}catch(error){status(error.message||'İşlem tamamlanamadı.',true);}
   finally{busy=false;$('workspace').inert=false;$('action-bar').inert=false;renderState();}
+}
+
+function cleanTags(values){
+  const seen=new Set();
+  return values.map(value=>value.normalize('NFC').trim().replace(/\s+/g,' ')).filter(value=>{
+    const key=value.toLowerCase();if(!value||seen.has(key))return false;seen.add(key);return true;
+  });
+}
+function editTags(values){
+  $('tags').value=cleanTags(values).join('\n');choices.tags.manual=true;choices.tags.use=true;
+  $('tag-entry').focus();invalidate();
+}
+function addTag(){
+  if(!file||busy)return;
+  const value=$('tag-entry').value.trim();
+  if(!value)return;
+  const values=cleanTags([...inputValue('tags'),value]);
+  if(values.length>200||values.some(tag=>tag.length>300)){status('En fazla 200 etiket; her etiket en fazla 300 karakter olmalı.',true);return;}
+  $('tag-entry').value='';editTags(values);
+}
+function renderTags(){
+  const container=$('tag-chips'),signature=$('tags').value;
+  if(container.dataset.value===signature)return;
+  container.dataset.value=signature;container.replaceChildren();
+  for(const [index,value] of inputValue('tags').entries()){
+    const chip=node('span',undefined,'tag-chip'),remove=node('button','×');remove.type='button';
+    remove.setAttribute('aria-label','Etiketi kaldır: '+value);
+    remove.addEventListener('click',()=>{if(file&&!busy)editTags(inputValue('tags').filter((_,i)=>i!==index));});
+    chip.append(node('span',value),remove);container.append(chip);
+  }
 }
 
 function buildRows(){
@@ -76,6 +108,16 @@ function buildRows(){
     input.placeholder=arrayField(id)?'Her satıra bir kişi':id==='published_date'?'GG.AA.YYYY veya YYYY-MM-DD':id==='language'?'tr veya tr-TR':id==='series_name'?'Örn. Amber Yıllıkları':id==='series_index'?'Örn. 1 veya 1.5':'Elle düzenleyebilirsin';
     input.addEventListener('input',()=>{choices[id].manual=true;choices[id].use=true;invalidate();});
     const note=node('p','Bir baskı seç veya bilgiyi elle düzenle.','field-note');note.id='note-'+id;proposed.append(input,note);
+    if(id==='tags'){
+      input.type='hidden';
+      const chips=node('div',undefined,'tag-chips');chips.id='tag-chips';chips.setAttribute('aria-label','Düzenlenen etiketler');
+      const entry=node('input');entry.id='tag-entry';entry.type='text';entry.maxLength=300;entry.placeholder='Örn. Roman · Enter ile ekle';entry.setAttribute('aria-label','Yeni etiket');
+      entry.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addTag();}});
+      const add=node('button','Etiket ekle','secondary');add.type='button';add.addEventListener('click',addTag);
+      const controls=node('div',undefined,'tag-controls');controls.append(entry,add);
+      proposed.prepend(chips,controls);
+    }
+    row.addEventListener('focusout',()=>queueMicrotask(()=>{if(!row.contains(document.activeElement))renderState();}));
     if(id==='published_date'){
       input.setAttribute('aria-describedby','date-example date-error');
       const example=node('p','Örn. 27.02.2025 veya 2025-02-27 · Yalnız yıl da yazabilirsin.','date-example');example.id='date-example';
@@ -94,11 +136,11 @@ function renderState(){
   for(const id of fields){
     const choice=choices[id],different=Boolean(file)&&!same(original(id),inputValue(id)),changed=Boolean(file)&&choice.use&&different;
     if(different)differences++;if(changed)changes++;
-    const row=$('row-'+id);row.classList.toggle('used',changed);row.classList.toggle('different',different);row.hidden=differenceOnly&&!different;if(!row.hidden)visible++;
+    const row=$('row-'+id);row.classList.toggle('used',changed);row.classList.toggle('different',different);row.hidden=differenceOnly&&!different&&!row.contains?.(document.activeElement);if(!row.hidden)visible++;
     $('before-'+id).textContent=display(id==='published_date'?KunyeDates.short(original(id)):original(id));$('state-'+id).textContent=!file?'Bekliyor':changed?'Kullanılacak':choice.use?'Aynı bilgi':different?'Farklı':'Korunuyor';
     $('keep-'+id).setAttribute('aria-pressed',String(!choice.use));$('use-'+id).setAttribute('aria-pressed',String(choice.use));
     $('use-'+id).disabled=!file||(!choice.offered&&!choice.manual);
-    $('note-'+id).textContent=choice.manual?'Elle düzenlendi · '+(choice.use?'Kullan seçili.':'Koru seçili.'):choice.offered?(arrayField(id)?'Her satıra bir kişi · İstersen düzenleyebilirsin.':'Kaynak önerisi · İstersen düzenleyebilirsin.'):selected?'Kaynakta bu alan yok. Elle düzenleyebilirsin.':'Bir baskı seç veya bilgiyi elle düzenle.';
+    $('note-'+id).textContent=choice.manual?'Elle düzenlendi · '+(choice.use?'Kullan seçili.':'Koru seçili.'):choice.offered?(id==='tags'?'Kaynak etiketleri · Ekleyip çıkarabilirsin.':arrayField(id)?'Her satıra bir kişi · İstersen düzenleyebilirsin.':'Kaynak önerisi · İstersen düzenleyebilirsin.'):selected?'Kaynakta bu alan yok. Elle düzenleyebilirsin.':'Bir baskı seç veya bilgiyi elle düzenle.';
     if(id==='published_date'){
       $('date-raw').textContent=original(id)||'Özgün tarih yok.';
       const dateError=choice.use?KunyeDates.error(inputValue(id)):'';
@@ -107,6 +149,7 @@ function renderState(){
       $('note-'+id).textContent+=' Koru, özgün tarih ve saat dilimini aynen saklar.';
     }
   }
+  renderTags();
   $('difference-count').textContent=String(differences);$('no-differences').hidden=!differenceOnly||visible>0;
   $('show-differences').setAttribute('aria-pressed',String(differenceOnly));$('show-all').setAttribute('aria-pressed',String(!differenceOnly));
   $('search').disabled=!file||busy;$('restore-original').disabled=!file||busy;$('check-book').disabled=!file||busy;
@@ -132,10 +175,11 @@ function renderState(){
   $('output-format').disabled=!file||busy;
   $('upgrade-epub3').disabled=!file||busy||Boolean(current?.epub_version.startsWith('3.'));
   renderQueue();
+  renderRepairState();
 }
 
 function clearManualCover(){manualCover=null;manualInfo=null;manualHash=null;if(manualUrl)URL.revokeObjectURL(manualUrl);manualUrl=null;$('manual-cover-image').removeAttribute('src');}
-function clearSourceCover(){loadNumber++;coverLoading=false;coverId=null;coverInfo=null;coverHash=null;if(coverUrl)URL.revokeObjectURL(coverUrl);coverUrl=null;$('found-cover').removeAttribute('src');if(coverCandidate==='source')coverUsed=false;}
+function clearSourceCover(){loadNumber++;coverLoading=false;coverId=null;coverInfo=null;coverHash=null;coverBlob=null;restoredSourceCover=false;if(coverUrl)URL.revokeObjectURL(coverUrl);coverUrl=null;$('found-cover').removeAttribute('src');if(coverCandidate==='source')coverUsed=false;}
 function resetSourceFields(){for(const id of fields){if(choices[id].manual)continue;choices[id].use=false;choices[id].offered=false;setInput(id,original(id));}}
 function clearSelection(){selected=null;clearSourceCover();resetSourceFields();$('match-link').hidden=true;$('proposed-heading').textContent='YENİ BİLGİ · ELLE DÜZENLEYEBİLİRSİN';$('match-details').textContent=file?'Baskı seçebilir veya bilgileri elle düzenleyebilirsin.':'Kitabını yükledikten sonra elle düzenleyebilir veya bir baskı seçebilirsin.';}
 
@@ -169,13 +213,14 @@ function renderMatch(){
 
 async function selectBook(book,button,options={}){
   if((busy&&!options.batch)||!file)return;
-  clearSourceCover();
+  if(!options.preserveCover)clearSourceCover();
   selected=book;
+  differenceOnly=true;
   resetSourceFields();
   const sequence=loadNumber;
   renderMatch();
   document.querySelectorAll('.result').forEach(el=>el.classList.toggle('selected',el.dataset.providerId===book.providerId));
-  const proposal={title:book.title,authors:book.authors,translators:book.translators,publisher:book.publisher,series_name:book.series?.[0]?.series,series_index:book.series?.[0]?.sequence,isbn:book.isbn13||book.isbn10,published_date:book.publishedDate||book.publishedYear,language:book.languageCode,description:book.description};
+  const proposal={title:book.title,authors:book.authors,translators:book.translators,publisher:book.publisher,series_name:book.series?.[0]?.series,series_index:book.series?.[0]?.sequence,isbn:book.isbn13||book.isbn10,published_date:book.publishedDate||book.publishedYear,language:book.languageCode,tags:book.genres||book.tags,description:book.description};
   for(const id of fields){
     choices[id].offered=nonempty(proposal[id]);
     if(!choices[id].manual)setInput(id,choices[id].offered?proposal[id]:original(id));
@@ -188,6 +233,7 @@ async function selectBook(book,button,options={}){
     const response=await api('/web/cover/'+encodeURIComponent(book.providerId)),blob=await response.blob();
     if(sequence!==loadNumber)return;
     coverUrl=URL.createObjectURL(blob);
+    coverBlob=blob;
     coverId=book.providerId;
     coverHash=response.headers.get('x-cover-sha256');
     coverInfo={width:Number(response.headers.get('x-image-width')),height:Number(response.headers.get('x-image-height')),bytes:Number(response.headers.get('x-image-bytes')),format:response.headers.get('x-image-format')};
@@ -307,7 +353,7 @@ async function prepareBook(outputFormat){
   if(dateError){$('published_date').focus();throw new Error(dateError);}
   const signature=fingerprint()+'|'+outputFormat;
   if(prepared?.signature!==signature){
-    const form=new FormData();form.append('file',file);form.append('options',JSON.stringify(exportOptions()));if(coverUsed&&coverCandidate==='manual'&&manualCover)form.append('cover',manualCover);
+    const form=new FormData();form.append('file',workingFile(),file.name);form.append('options',JSON.stringify(exportOptions()));if(coverUsed&&coverCandidate==='manual'&&manualCover)form.append('cover',manualCover);else if(coverUsed&&coverCandidate==='source'&&restoredSourceCover&&coverBlob)form.append('cover',coverBlob,'kaydedilmis-kapak.png');
     const response=await api('/web/epub/export',{method:'POST',body:form});let blob=await response.blob();
     const match=(response.headers.get('content-disposition')||'').match(/filename\*=UTF-8''([^;]+)/i);let name=match?decodeURIComponent(match[1]):'kitap-kunye.epub';
     if(outputFormat==='kepub'){
@@ -326,6 +372,7 @@ async function exportBook(event){
 async function loadDelivery(){
   try{
     delivery={...await(await api('/web/delivery/config')).json(),loaded:true};
+    renderKindleGuide();
     $('mail-code-panel').hidden=!delivery.mail_codes;
     $('mail-admin-panel').hidden=!delivery.mail;$('mail-admin-panel').open=delivery.mail&&!delivery.mail_codes;
     $('mail-help').textContent=delivery.mail_preview?'Yerel önizleme: gerçek e-posta gönderilmez. Kod, aşağıdaki test posta kutusunda görünür.':delivery.mail_codes?'Her kitap için e-postana gelen ayrı bir kodla gönder.':delivery.mail?'Sunucunun özel gönderim anahtarıyla e-posta gönderimi açık.':'E-posta gönderimi bu sunucuda kapalı.';
@@ -445,11 +492,14 @@ $('refresh-delivery').addEventListener('click',loadDelivery);
 
 buildRows();
 installQueue();
+installRepair();
+const workStartup=installWork();
 $('dismiss-notice').addEventListener('click',closeNotice);
 bindDrop('dropzone','file',addBooks,true);bindDrop('manual-cover-dropzone','manual-cover-input',loadManualCover);
 $('search-form').addEventListener('submit',search);$('edit-form').addEventListener('submit',exportBook);
 $('fill-empty').addEventListener('click',()=>applyBulk(true));$('use-all').addEventListener('click',()=>applyBulk(false));
 $('show-differences').addEventListener('click',()=>{differenceOnly=true;renderState();});$('show-all').addEventListener('click',()=>{differenceOnly=false;renderState();});
+$('reveal-all').addEventListener('click',()=>{differenceOnly=false;renderState();});
 $('cover-keep').addEventListener('click',()=>{coverUsed=false;invalidate();});$('cover-use').addEventListener('click',()=>{if(chosenCover().ready){coverUsed=true;invalidate();}});
 for(const id of ['source-candidate','manual-candidate'])$(id).addEventListener('change',()=>{coverCandidate=$(id).value;invalidate();});
 $('remove-manual-cover').addEventListener('click',()=>{if(busy)return;const wasManual=coverCandidate==='manual';clearManualCover();if(wasManual){coverCandidate='source';coverUsed=false;}invalidate();});
@@ -459,7 +509,7 @@ for(const id of ['output-format','upgrade-epub3'])$(id).addEventListener('change
 $('restore-original').addEventListener('click',()=>{
   if(!file||busy)return;for(const id of fields){Object.assign(choices[id],{use:false,manual:false,offered:false});setInput(id,original(id));}clearManualCover();coverCandidate='source';coverUsed=false;clearSelection();document.querySelectorAll('.result').forEach(el=>el.classList.remove('selected'));$('output-format').value='original';$('upgrade-epub3').checked=false;invalidate();updateFormat();status('İlk yüklenen bilgiler, kapak ve çıktı seçenekleri geri getirildi.');
 });
-$('check-book').addEventListener('click',()=>action('Yüklenen kitap kontrol ediliyor…',async()=>{if(!file)return;const form=new FormData();form.append('file',file);const data=await(await api('/web/epub/check',{method:'POST',body:form})).json();if(activeEntry)activeEntry.sourceReport=data.report;renderReport($('source-report'),data.report);status('Yüklenen kitabın kontrol raporu hazır.');}));
+$('check-book').addEventListener('click',()=>action('Kitabın çalışma kopyası kontrol ediliyor…',async()=>{if(!file)return;const form=new FormData();form.append('file',workingFile(),file.name);const data=await(await api('/web/epub/check',{method:'POST',body:form})).json();if(activeEntry)activeEntry.sourceReport=data.report;renderReport($('source-report'),data.report);status('Kitabın kontrol raporu hazır.');}));
 renderState();
 
 loadDelivery();

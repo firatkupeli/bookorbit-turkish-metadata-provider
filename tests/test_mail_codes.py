@@ -85,6 +85,22 @@ def test_one_code_one_file_one_send_without_admin_key():
         assert len(sent) == 1 and job.otp_digest == b""
 
 
+@pytest.mark.parametrize("sender", ["", "delivery@example.org"])
+def test_kindle_guide_uses_configured_sender_without_exposing_smtp_secrets(sender):
+    with code_client(smtp_from=sender) as (client, _app, _codes, _sent):
+        response = client.get("/web/delivery/config", headers=HEADERS)
+        config = response.json()
+        assert config["sender_email"] == (sender or "owner@example.org")
+        assert "fake-password" not in response.text
+        assert not any(key.startswith("smtp_") or "token" in key for key in config)
+        assert client.get("/web/delivery/config").status_code == 403
+
+
+def test_disabled_mail_does_not_advertise_a_sender():
+    with code_client(mail_enabled=False) as (client, _app, _codes, _sent):
+        assert client.get("/web/delivery/config", headers=HEADERS).json()["sender_email"] is None
+
+
 def test_retried_request_does_not_send_second_email():
     with code_client() as (client, _app, codes, _sent):
         a, b = request_code(client), request_code(client)

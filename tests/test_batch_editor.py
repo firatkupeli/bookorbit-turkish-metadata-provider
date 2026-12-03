@@ -54,8 +54,26 @@ def test_batch_assets_are_served_and_bookorbit_contract_is_preserved():
         assert page.find(id="queue-panel").find_parent(id="books-pane")
         assert page.find(id="search-form").find_parent(id="edit-pane")
         assert page.find(id="book-thumb").find_parent(id="selected-book-context")
+        assert page.find(class_="work-panel").find_previous(id="workspace")
+        assert page.find(class_="work-panel").find_next(class_="page-footer")
+        assert page.find(id="reveal-all")
         identifiers = [element["id"] for element in page.select("[id]")]
         assert len(identifiers) == len(set(identifiers))
-        for asset in ("queue.js", "zip.js"):
+        for asset in ("queue.js", "zip.js", "work.js", "work-store.js", "repair.js"):
             assert client.get("/assets/" + asset).status_code == 200
         assert client.get("/provider/info").json()["key"] == "turkish-metadata"
+
+
+def test_work_store_transactions_with_real_node():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for browser work storage tests")
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [node, str(root / "tools/test_work_store.mjs")],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

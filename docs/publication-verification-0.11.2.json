@@ -1,0 +1,22 @@
+{
+  "version": "0.11.2",
+  "date": "2026-12-03",
+  "stage": "NAS-user-accepted-awaiting-GitHub-upload",
+  "localTestsPassed": 390,
+  "nasAcceptance": "passed-user-reported-including-repair",
+  "runtimeMatchesAcceptedNAS": true,
+  "runtimeChangedForPublication": false,
+  "baseCommit": "3c351cc6d7d0479fbc1681a3cf486dbece971f5e",
+  "liveWorkflowPinsPreserved": true,
+  "githubCIFor0112": "pending-upload",
+  "imagePublication": "pending",
+  "anonymousImagePull": "pending",
+  "containerBuildLocal": "not-performed",
+  "physicalARM64": "not-tested",
+  "reportedEPUBIndependentlyInspected": false,
+  "publicationChanges": [
+    "release documentation",
+    "fixture sender anonymized",
+    "new JavaScript syntax checks; live action pins retained"
+  ]
+}

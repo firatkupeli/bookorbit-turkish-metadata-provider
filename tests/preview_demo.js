@@ -14,6 +14,14 @@ async function loadDemoBatch(){
 }
 document.getElementById('demo-load').addEventListener('click',loadDemo);
 document.getElementById('demo-batch').addEventListener('click',loadDemoBatch);
+document.getElementById('demo-repair').addEventListener('click',async()=>{
+  const files=[];
+  for(const [name,kind] of [['Onarim-denemesi.epub','repair'],['Onarilamayan-ornek.epub','unrepairable']]){
+    const response=await fetch('/preview/sample.epub?kind='+kind);
+    files.push(new File([await response.blob()],name,{type:'application/epub+zip'}));
+  }
+  await addBooks(files);selectEditorView('edit');
+});
 document.getElementById('mail-key').value='kunye-preview-local-demo-key';
 document.getElementById('verification-email').value='deneme@example.invalid';
 document.getElementById('code-recipient').value='deneme@kindle.com';
@@ -39,4 +47,7 @@ async function showMail(){
     empty.textContent='Kod al düğmesine bastığında deneme kodu burada görünür.';mailbox.append(empty);
   }
 }
-showMail();setInterval(showMail,1500);if(!new URLSearchParams(location.search).has('empty'))loadDemoBatch();
+showMail();setInterval(showMail,1500);
+workStartup.then(hasSaved => {
+  if(!hasSaved && !new URLSearchParams(location.search).has('empty'))loadDemoBatch();
+});

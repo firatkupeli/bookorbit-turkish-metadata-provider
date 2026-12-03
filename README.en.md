@@ -5,28 +5,28 @@
 Upload a book, find its edition, choose **Keep / Use** for each field, then
 download an edited EPUB or Kobo KEPUB. Also works as a BookOrbit metadata provider.
 
-**0.10.0.** Full-width Books, Edit and Send tabs with shared selected-book context. [Workflow guide](docs/THREE-TABS-0.10.0.md).
+**0.11.2.** Optional save/resume, subject tags, empty-only batch updates, compact comparison and reversible XHTML repair. [Release notes (Turkish)](docs/RELEASE-NOTES-0.11.2.md).
 
 ## Run the published image
 
 With Docker installed, run this command:
 
 ```sh
-docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.10.0
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.11.2
 ```
 
-**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.10.0 image is available after the v0.10.0 Publish container workflow succeeds. Before publication, build from source below.
+**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.11.2 image is available after the v0.11.2 Publish container workflow succeeds. Before publication, build from source below.
 
-[0.10.0 release notes](docs/RELEASE-NOTES-0.10.0.md) · [Validation scope](docs/publication-verification-0.10.0.json)
+[0.11.2 release notes](docs/RELEASE-NOTES-0.11.2.md)
 
 **Automatic search.** Künye searches Kitapyurdu first, then tries Kitapseç if the first source fails or finds no matches. Each result shows its source and flags an exact ISBN match. If neither source returns a book, continue editing manually. Exports retain the uploaded name with a `-kunye` suffix, for example `My Book-kunye.kepub.epub`.
 
 ### Docker Compose
 
-After the 0.10.0 tag and image are published, download just the Compose file and start it:
+After the 0.11.2 tag and image are published, download just the Compose file and start it:
 
 ```sh
-curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.10.0/compose.quickstart.yaml
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
@@ -34,14 +34,14 @@ Open [localhost:8080](http://localhost:8080). Choose one installation method. Th
 
 ### Build from source
 
-For development or to try the preview, open a terminal in the source directory containing the Dockerfile:
+For development or testing before image publication, open a terminal in the source directory containing the Dockerfile:
 
 ```sh
-docker build -t kunye:0.10.0-preview .
-docker run -d --name kunye-preview -p 127.0.0.1:18090:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.10.0-preview
+docker build -t kunye:0.11.2-local .
+docker run -d --name kunye-local -p 127.0.0.1:18093:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.11.2-local
 ```
 
-[Open the preview](http://localhost:18090). Append `/healthz` to check the service.
+[Open the local build](http://localhost:18093). Append `/healthz` to check the service.
 
 ## Books, Edit and Send
 
@@ -51,13 +51,25 @@ docker run -d --name kunye-preview -p 127.0.0.1:18090:8080 --init --read-only --
 
 The shared header shows the selected title, cover, author and filename. Previous/next buttons retain each book's edits and output settings. Switching these three tabs keeps a pending email code; another file or recipient needs a new code. [Workflow guide](docs/THREE-TABS-0.10.0.md).
 
+## Save and resume (optional)
+
+Click **Çalışmayı kaydet** to store originals, edits, cover images, output settings and list filters in this browser. No automatic saving: save again after further changes. On your next visit, choose **Devam et**. Credentials, recipient addresses and delivery codes are excluded. Browser cleanup or storage eviction can remove the record; only one work record is kept per site address.
+
+Search title, author or filename and combine it with All/Ready/Review/Error. Selection and batch actions apply only to visible selected books. Enable **Yalnız boş alanları doldur** for empty-only updates; existing values and manual clears remain intact. Kindle setup help displays this server's actual sender for your Amazon approved-sender list.
+
+## Tags and repair
+
+Read existing subject tags or add/remove them manually with Keep/Use. Source adapters do not fetch new tags. Choosing an edition shows differing fields by default; use **Tüm alanlar** to reveal all fields.
+
+If book checks report supported XML errors, choose **Onarmayı dene** for bounded XHTML repairs on a working copy. Recheck before export, undo the repair, or skip a faulty book without marking it ready. Originals and metadata choices remain intact. Saved work schema 3 reads versions 1/2; older apps may not read the new record. [Repair scope and workflow (Turkish)](docs/REPAIR-0.11.2.md).
+
 ## Batch editing
 
 Select several EPUB/KEPUB files, choose shared fields, then use **Seçilenlerin bilgilerini bul** to search sequentially. A single exact ISBN match can be prepared automatically; other editions wait for review. Covers stay unchanged until you explicitly choose to replace them.
 
 Each book retains its own field choices, cover and output format. **Uygula ve sıradaki** prepares the current book and moves to the next. **Hazır olanları ZIP indir** downloads selected ready books with duplicate names handled automatically.
 
-The queue lives in this tab and is cleared by reloading or closing it. Send transfers the selected book only; each email delivery needs a new code. [Batch workflow and limits](docs/BATCH-0.9.0.md).
+The queue lives in this tab unless you explicitly save it in this browser. Send transfers the selected book only; each email delivery needs a new code. [Batch workflow and limits](docs/BATCH-0.9.0.md).
 
 ## Connect BookOrbit
 
@@ -69,8 +81,8 @@ For a new installation sharing BookOrbit’s Docker network:
 1. After publication, download the configuration into an empty directory.
 
    ```sh
-   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.10.0/compose.yaml
-   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.10.0/.env.example
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/.env.example
    ```
 
 2. Set `BOOKORBIT_NETWORK=YOUR_EXISTING_DOCKER_NETWORK`.

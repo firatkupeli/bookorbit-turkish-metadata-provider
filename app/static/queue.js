@@ -19,7 +19,7 @@ function saveActiveBook() {
   if (!activeEntry || !file) return;
   activeEntry.editor = {
     fields: captureFields(), rawDate, selected, prepared, differenceOnly,
-    coverUrl, coverId, coverHash, coverInfo,
+    coverUrl, coverId, coverHash, coverInfo, coverBlob, restoredSourceCover,
     manualCover, manualUrl, manualInfo, manualHash, coverCandidate, coverUsed,
     searchResults,
     search: {
@@ -47,6 +47,7 @@ function activateBook(entry) {
   mailRequest = null;
   loadNumber++;
   activeEntry = entry;
+  $('tag-entry').value = '';
   file = entry.file;
   current = entry.current;
   coverLoading = false;
@@ -58,6 +59,8 @@ function activateBook(entry) {
   coverId = saved?.coverId || null;
   coverHash = saved?.coverHash || null;
   coverInfo = saved?.coverInfo || null;
+  coverBlob = saved?.coverBlob || null;
+  restoredSourceCover = saved?.restoredSourceCover || false;
   manualCover = saved?.manualCover || null;
   manualUrl = saved?.manualUrl || null;
   manualInfo = saved?.manualInfo || null;
@@ -112,6 +115,25 @@ function entryTitle(entry) {
   return (field?.choice.use ? field.value : entry.current?.metadata.title) || entry.file.name;
 }
 
+function queueText(value) {
+  return String(value || '').normalize('NFC').toLocaleLowerCase('tr-TR').trim();
+}
+
+function visibleBooks() {
+  const query = queueText($('queue-search').value);
+  const state = $('queue-filter').value || 'all';
+  return books.filter(entry => {
+    const authors = entry.editor?.fields.authors;
+    const author = authors?.choice.use ? authors.value : (entry.current?.metadata.authors || []).join(' ');
+    return (!query || queueText([entryTitle(entry), author, entry.file.name].join(' ')).includes(query)) &&
+      (state === 'all' || entry.stage === state);
+  });
+}
+
+function blankField(value) {
+  return Array.isArray(value) ? value.every(item => !String(item).trim()) : !String(value ?? '').trim();
+}
+
 function makeQueueRow(entry) {
   const row = node('div', undefined, 'queue-row');
   row.dataset.bookId = entry.id;
@@ -150,17 +172,23 @@ function makeQueueRow(entry) {
 function renderQueue() {
   saveActiveBook();
   const valid = books.filter(entry => entry.current);
-  const checked = valid.filter(entry => entry.checked);
+  const visible = visibleBooks();
+  const shownValid = visible.filter(entry => entry.current);
+  const checked = shownValid.filter(entry => entry.checked);
   const ready = checked.filter(entry => entry.stage === 'ready');
   $('queue-panel').hidden = !books.length;
   $('batch-controls').hidden = books.length < 2;
   $('queue-summary').textContent = valid.filter(entry => entry.stage === 'ready').length + ' / ' + books.length + ' hazır';
-  $('queue-select-all').checked = Boolean(valid.length) && checked.length === valid.length;
-  $('queue-select-all').indeterminate = checked.length > 0 && checked.length < valid.length;
-  $('queue-select-all').disabled = !valid.length || busy;
+  $('queue-select-all').checked = Boolean(shownValid.length) && checked.length === shownValid.length;
+  $('queue-select-all').indeterminate = checked.length > 0 && checked.length < shownValid.length;
+  $('queue-select-all').disabled = !shownValid.length || busy;
+  $('queue-visible-count').textContent = visible.length + ' / ' + books.length + ' kitap';
+  $('queue-empty').hidden = visible.length > 0;
+  $('batch-scope').textContent = 'Görünen kitaplardan ' + checked.length + ' seçili · Toplu işlemler bu kitaplara uygulanır.';
   for (const entry of books) {
     if (!entry.row) makeQueueRow(entry);
     const {row, check, button, title, author, detail} = entry.row;
+    row.hidden = !visible.includes(entry);
     check.checked = entry.checked;
     check.disabled = !entry.current;
     button.disabled = !entry.current;
@@ -169,7 +197,7 @@ function renderQueue() {
     title.textContent = entryTitle(entry);
     const savedAuthors = entry.editor?.fields.authors;
     author.textContent = (savedAuthors?.choice.use ? savedAuthors.value.split('\n') : entry.current?.metadata.authors || []).filter(Boolean).join(' · ') || 'Yazar bilgisi yok';
-    detail.textContent = entry.message;
+    detail.textContent = entry.message + (entry.skipped ? ' · Atlandı' : '');
     detail.title = entry.file.name + ' · ' + entry.message;
   }
   $('batch-fetch').disabled = !checked.length || busy;
@@ -177,6 +205,8 @@ function renderQueue() {
   $('batch-download').textContent = 'Hazır olanları ZIP indir (' + ready.length + ')';
   $('queue-ready').hidden = valid.length < 2;
   $('queue-ready').disabled = !file || busy || (choices.published_date.use && Boolean(KunyeDates.error(inputValue('published_date'))));
+  $('queue-skip').hidden = valid.length < 2;
+  $('queue-skip').disabled = !file || busy;
   renderBookContext();
 }
 
@@ -213,9 +243,12 @@ function navigateBook(direction) {
 
 function resetEditor() {
   activeEntry = null;
+  $('tag-entry').value = '';
   file = current = selected = prepared = null;
   searchResults = null;
   coverUrl = coverId = coverHash = coverInfo = null;
+  coverBlob = null;
+  restoredSourceCover = false;
   manualCover = manualUrl = manualInfo = manualHash = null;
   coverUsed = coverLoading = false;
   coverCandidate = 'source';
@@ -325,12 +358,13 @@ async function addBooks(candidates) {
 }
 
 async function findBatchMetadata() {
-  const targets = books.filter(entry => entry.checked && entry.current);
+  const targets = visibleBooks().filter(entry => entry.checked && entry.current);
   if (busy || !targets.length) return;
   const originalEntry = activeEntry;
   const source = $('batch-source').value;
   const wanted = fields.filter(id => $('batch-field-' + id).checked);
   const replaceCovers = $('batch-cover').checked;
+  const emptyOnly = $('batch-empty-only').checked;
   if (!wanted.length && !replaceCovers) {status('Uygulanacak bir alan seç.', true); return;}
   await action('Seçilen kitaplar aranıyor…', async () => {
     startQueueWork(targets.length);
@@ -356,12 +390,19 @@ async function findBatchMetadata() {
           }
           const preserved = captureFields();
           const date = rawDate;
-          await selectBook(exact[0], null, {batch: true, loadCover: replaceCovers});
+          await selectBook(exact[0], null, {batch: true, loadCover: replaceCovers, preserveCover: !replaceCovers});
           for (const id of fields) {
-            if (!wanted.includes(id) || preserved[id].choice.manual) {
+            const effective = preserved[id].choice.use ? preserved[id].value : original(id);
+            if (!wanted.includes(id) || preserved[id].choice.manual || (emptyOnly && !blankField(effective))) {
               restoreFields({[id]: preserved[id]});
               if (id === 'published_date') rawDate = date;
             } else if (choices[id].offered) choices[id].use = true;
+          }
+          if (emptyOnly && choices.series_index.use && !choices.series_index.manual) {
+            const series = exact[0].series?.[0]?.series;
+            if (!metadata().series_name || queueText(metadata().series_name) !== queueText(series)) {
+              restoreFields({series_index: preserved.series_index});
+            }
           }
           if (replaceCovers && coverId && !manualCover) {
             coverCandidate = 'source';
@@ -374,7 +415,7 @@ async function findBatchMetadata() {
             entry.message = 'Hazır · Kaynak kapağı alınamadı, mevcut kapak korundu';
           }
         } catch (error) {
-          entry.stage = 'review';
+          entry.stage = error.code === 'batch_stopped' ? 'review' : 'error';
           entry.message = error.code === 'batch_stopped' ? 'İşlem durduruldu' : error.message;
           if (error.code === 'batch_stopped') break;
         } finally {
@@ -394,10 +435,27 @@ async function findBatchMetadata() {
 function markReady() {
   if (!activeEntry || !prepared) return;
   const report = prepared.data.report;
-  activeEntry.stage = report.errors ? 'review' : 'ready';
+  activeEntry.stage = report.errors ? 'error' : 'ready';
   activeEntry.message = report.errors ? 'Kontrol et · Dosya kontrolünde hata var' :
     report.warnings ? 'Hazır · ' + report.warnings + ' dosya uyarısı' : 'Hazır';
+  if (!report.errors) activeEntry.skipped = false;
   saveActiveBook();
+}
+
+function nextPendingBook() {
+  const index = books.indexOf(activeEntry);
+  return [...books.slice(index + 1), ...books.slice(0, index)].find(entry => entry.current && entry.stage !== 'ready' && !entry.skipped);
+}
+
+function skipBook() {
+  if (busy || !activeEntry) return;
+  saveActiveBook();
+  activeEntry.skipped = true;
+  const next = nextPendingBook();
+  if (next) activateBook(next);
+  else selectEditorView('books');
+  renderQueue();
+  status(next ? 'Kitap atlandı; düzenlemelerin ve hata kaydı listede duruyor. Sıradaki kitaba geçildi.' : 'Atlanan kitap listede duruyor. Diğer hazır kitapları ZIP olarak indirebilirsin.', false, true);
 }
 
 async function readyAndNext() {
@@ -406,18 +464,18 @@ async function readyAndNext() {
     await prepareBook($('output-format').value);
     markReady();
     if (activeEntry.stage !== 'ready') {
-      status('Dosya kontrolündeki hataları inceleyebilirsin.', true);
+      status('Kitap hazır değil. Onarmayı dene veya Bu kitabı atla ile devam et.', true);
+      $('output-report').scrollIntoView?.({block:'center'});
       return;
     }
-    const index = books.indexOf(activeEntry);
-    const next = [...books.slice(index + 1), ...books.slice(0, index)].find(entry => entry.current && entry.stage !== 'ready');
+    const next = nextPendingBook();
     if (next) activateBook(next);
     status(next ? 'Kitap hazırlandı. Sıradaki kitabı düzenleyebilirsin.' : 'Kitaplar hazır. ZIP olarak indirebilirsin.', false, true);
   });
 }
 
 async function downloadQueue() {
-  const targets = books.filter(entry => entry.checked && entry.stage === 'ready');
+  const targets = visibleBooks().filter(entry => entry.checked && entry.stage === 'ready');
   if (busy || !targets.length) return;
   const originalEntry = activeEntry;
   await action('ZIP hazırlanıyor…', async () => {
@@ -431,7 +489,7 @@ async function downloadQueue() {
           const result = await queueRequest(() => prepareBook($('output-format').value));
           outputs.push({name: result.name, blob: result.blob});
         } catch (error) {
-          entry.stage = 'review';
+          entry.stage = error.code === 'batch_stopped' ? 'review' : 'error';
           entry.message = error.message;
           if (error.code === 'batch_stopped') break;
         } finally {
@@ -485,6 +543,7 @@ function selectDeliveryTarget(target) {
   $('email-pane').hidden = target === 'reader';
   $('email-pane').setAttribute('aria-labelledby', 'mode-' + (target === 'reader' ? mailMode : target));
   $('kindle-target').hidden = mailMode !== 'kindle';
+  $('kindle-guide').hidden = target !== 'kindle';
   $('email-title').textContent = mailMode === 'email' ? 'E-postama gönder' : 'Kindle’a gönder';
   $('verification-label').textContent = mailMode === 'email' ? 'E-posta adresin' : 'Okuyabildiğin e-posta adresi';
   $('verification-hint').textContent = mailMode === 'email' ? 'Kod ve düzenlenen kitap bu adrese gelir.' : 'Kod bu adrese gelir. Kitap aşağıdaki Kindle adresine gönderilir.';
@@ -513,6 +572,10 @@ function bindTabKeys(ids, select) {
   }
 }
 
+function renderBatchCoverHint() {
+  $('batch-cover-hint').textContent = $('batch-cover').checked ? 'Bulunan kaynak kapakları seçilen kitaplarda kullanılacak.' : 'Mevcut kapaklar korunur. Kapak tercihini her kitapta ayrıca değiştirebilirsin.';
+}
+
 function installQueue() {
   for (const id of fields) {
     const label = node('label');
@@ -524,15 +587,21 @@ function installQueue() {
     $('batch-fields').append(label);
   }
   $('queue-select-all').addEventListener('change', event => {
-    for (const entry of books) entry.checked = Boolean(entry.current) && event.target.checked;
+    for (const entry of visibleBooks()) entry.checked = Boolean(entry.current) && event.target.checked;
     renderQueue();
   });
-  $('batch-cover').addEventListener('change', () => {
-    $('batch-cover-hint').textContent = $('batch-cover').checked ? 'Bulunan kaynak kapakları seçilen kitaplarda kullanılacak.' : 'Mevcut kapaklar korunur. Kapak tercihini her kitapta ayrıca değiştirebilirsin.';
+  $('queue-search').addEventListener('input', renderQueue);
+  $('queue-filter').addEventListener('change', renderQueue);
+  $('queue-reset-filter').addEventListener('click', () => {
+    $('queue-search').value = '';
+    $('queue-filter').value = 'all';
+    renderQueue();
   });
+  $('batch-cover').addEventListener('change', renderBatchCoverHint);
   $('batch-fetch').addEventListener('click', findBatchMetadata);
   $('batch-download').addEventListener('click', downloadQueue);
   $('queue-ready').addEventListener('click', readyAndNext);
+  $('queue-skip').addEventListener('click', skipBook);
   $('batch-stop').addEventListener('click', () => {
     batchStopped = true;
     $('batch-stop').disabled = true;

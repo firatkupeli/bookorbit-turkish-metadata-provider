@@ -51,6 +51,7 @@ def export_validation_message(error):
         "published_date": "Yayın tarihi",
         "language": "Dil kodu",
         "description": "Açıklama",
+        "tags": "Etiketler",
         "cover_provider_id": "Kapak kaynağı",
         "expected_cover_sha256": "Kapak doğrulaması",
         "upgrade_epub3": "EPUB 3 seçimi",
@@ -71,7 +72,11 @@ def export_validation_message(error):
         elif kind in ("missing", "string_too_short"):
             reason = "Bu alan boş bırakılamaz."
         elif kind == "list_type":
-            reason = "Her kişi adını ayrı satıra yazın."
+            reason = (
+                "Etiketleri liste olarak girin."
+                if field == "tags"
+                else "Her kişi adını ayrı satıra yazın."
+            )
         elif kind == "string_type":
             reason = "Metin olarak girin."
         elif kind == "bool_type":
@@ -90,6 +95,7 @@ class ExportOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
     metadata: dict[str, Any]
     preserve_published_date: StrictBool | None = None
+    preserve_tags: StrictBool = False
     cover_provider_id: str | None = Field(
         default=None,
         pattern=r"^(?:kitapyurdu:[1-9][0-9]{0,11}|kitapsec:[0-9]{13})$",
@@ -295,6 +301,9 @@ def install_web(app, authorize):
         if filename not in (
             "app.js",
             "queue.js",
+            "work.js",
+            "work-store.js",
+            "repair.js",
             "zip.js",
             "kepub.js",
             "style.css",
@@ -339,7 +348,7 @@ def install_web(app, authorize):
             },
         )
 
-    async def process(request, writing=False, checking=False):
+    async def process(request, writing=False, checking=False, repairing=False):
         if lock.locked():
             raise ProviderError("editor_busy", 429, 2)
         async with lock:
@@ -349,6 +358,8 @@ def install_web(app, authorize):
 
                 def validate_metadata():
                     data = dict(options.metadata)
+                    if options.preserve_tags:
+                        data["tags"] = None
                     with EpubDocument(content) as original:
                         series = original.metadata_dict()
                     context = {key: series[key] for key in ("series_name", "series_index")}
@@ -387,6 +398,13 @@ def install_web(app, authorize):
 
                 def work():
                     with EpubDocument(content) as book:
+                        if repairing:
+                            from app.epub_repair import repair_book
+
+                            return (
+                                *repair_book(book),
+                                kepub_filename(input_name) or book.has_kepub_markup(),
+                            )
                         if options:
                             return (
                                 book.write(metadata, cover, upgrade_epub3=options.upgrade_epub3),
@@ -433,6 +451,18 @@ def install_web(app, authorize):
                 OSError,
             ):
                 raise EpubError("EPUB okunamadı veya desteklenmeyen bir yapı içeriyor.") from None
+        if repairing:
+            payload, changed_files, edits, is_kepub = result
+            name = book_filename(input_name, is_kepub=is_kepub, edited=True)
+            return Response(
+                payload,
+                media_type="application/epub+zip",
+                headers={
+                    "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name, safe='')}",
+                    "X-Repair-Files": str(changed_files),
+                    "X-Repair-Edits": str(edits),
+                },
+            )
         if writing:
             result, is_kepub = result
             suffix = ".kepub.epub" if is_kepub else ".epub"
@@ -459,5 +489,9 @@ def install_web(app, authorize):
     @app.post("/web/epub/export", dependencies=dependencies, include_in_schema=False)
     async def export(request: Request):
         return await process(request, writing=True)
+
+    @app.post("/web/epub/repair", dependencies=dependencies, include_in_schema=False)
+    async def repair(request: Request):
+        return await process(request, repairing=True)
 
     install_delivery(app, authorize, web_guard, upload, STATIC, lock)

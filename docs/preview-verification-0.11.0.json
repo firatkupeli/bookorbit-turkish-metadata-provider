@@ -1,0 +1,40 @@
+{
+  "version": "0.11.0",
+  "status": "local-preview",
+  "date": "2026-12-03",
+  "automated": {
+    "pytest": 369,
+    "failures": 0,
+    "ruff": true,
+    "node_syntax": true,
+    "work_transactions": true,
+    "web_roundtrip": true
+  },
+  "browser": {
+    "engine": "Edge",
+    "storage": "real IndexedDB",
+    "explicit_save_and_reload_resume": true,
+    "originals_and_per_book_choices": true,
+    "source_cover_restored_without_refetch": true,
+    "kepub_output_and_cover_hash_verified": true,
+    "filters_and_visible_batch_scope": true,
+    "empty_only_preserves_existing_fields_and_covers": true,
+    "sender_copy": "configured SMTP_FROM",
+    "delete_leaves_open_books": true,
+    "mobile_width": 390,
+    "large_font_dark_theme": true,
+    "console_errors": 0
+  },
+  "deployment": {
+    "nas": "not performed",
+    "azure": "not performed",
+    "github_actions": "not performed",
+    "container_build": "not performed locally",
+    "existing_network_ip_gmail_and_bookorbit": "unchanged"
+  },
+  "limits": [
+    "Browser work is saved only on explicit Save, in one record per origin.",
+    "Browser cleanup/eviction can remove saved work.",
+    "No real SMTP or live source traffic in fixture browser checks."
+  ]
+}

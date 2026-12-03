@@ -1,5 +1,31 @@
 # Sürüm notları
 
+## 0.11.2 — NAS-tested release candidate
+
+- Opt-in lexical XHTML repair with strict validation and unchanged non-chapter archive members; unknown or ambiguous content is left intact and reported.
+- Reversible, per-book repaired working copies retain originals and metadata choices; work schema 3 stores both originals and working copies and reads legacy versions.
+- Skip a faulty book without marking it ready or losing edits; skipped books do not repeatedly block the automatic next-book queue.
+- XML diagnostics include parser positions, and a broken chapter no longer aborts optional cover discovery during metadata loading.
+- Existing network/IP, Gmail mappings and BookOrbit provider contract remain unchanged.
+- Includes the save/resume, empty-only batch, filters, Kindle guide, subject tags and compact comparison from the 0.11.0/0.11.1 previews.
+- 390 local tests passed. The installer reported successful NAS tests including repair; the original EPUB was not independently supplied for diagnosis. GitHub CI and image publication remain pending.
+
+## 0.11.1 — local preview
+
+- EPUB/KEPUB subject tags with Keep/Use, per-tag add/remove, deduplication and empty-only batch protection.
+- Subject elements and refinements stay intact when kept; old browser work recovers tags from original files before resuming.
+- Edition selection defaults to differences; matching/empty fields are hidden and can be revealed. Editing does not lose focus when a value becomes equal.
+- Save/resume moves below the workspace and remains usable above the mobile action bar.
+- Existing deployment settings and BookOrbit provider contract are retained. New-work schema 2 reads version 1 records; no credentials or delivery addresses/codes are saved.
+
+## 0.11.0 — local preview
+
+- Explicit browser-only save/resume retains originals, edits, cover bytes, output preferences and queue filters. Credentials and delivery addresses/codes are excluded.
+- Empty-only batch updates preserve existing values, intentional manual clears and selected covers; series indices must match their series.
+- Turkish-aware title/author/filename search and All/Ready/Review/Error filters scope selection, search and ZIP downloads to visible books.
+- Kindle onboarding displays the configured sender with a copy action and Amazon approval steps.
+- Existing NAS/Azure deployment, networking, Gmail configuration and BookOrbit identity are retained. NAS acceptance and image publication remain pending.
+
 ## 0.10.0 — NAS-tested release candidate
 
 - Full-width Books, Edit and Send tabs replace the narrow book sidebar.

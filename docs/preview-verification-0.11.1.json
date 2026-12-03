@@ -1,0 +1,48 @@
+{
+  "version": "0.11.1",
+  "status": "local-preview",
+  "date": "2026-12-03",
+  "features": [
+    "EPUB/KEPUB subject tags with Keep/Use",
+    "Save/resume below workspace",
+    "Differences after edition selection with reveal-all and focus preservation"
+  ],
+  "automated": {
+    "pytest": 379,
+    "failed": 0,
+    "ruff": true,
+    "node_checks": true,
+    "legacy_work_tags": "Node regression and original-file API tests",
+    "epub2_epub3_tags": true,
+    "empty_only_and_snapshot_tags": true
+  },
+  "browser": {
+    "engine": "Edge",
+    "tag_add_remove_dedup": true,
+    "save_reload_resume": true,
+    "downloaded_kepub_tags": [
+      "Roman",
+      "Çağdaş"
+    ],
+    "downloaded_kepub_check_errors": 0,
+    "same_and_blank_rows_hidden": true,
+    "focus_preserved_until_blur": true,
+    "no_difference_reveal_all": true,
+    "save_at_bottom_mobile": true,
+    "mobile_width": 390,
+    "dark_large_font": true,
+    "console_errors": 0
+  },
+  "deployment": {
+    "nas_azure_gmail_bookorbit": "unchanged",
+    "generic_templates": "version strings only",
+    "provider_contract": "unchanged",
+    "nas_build": "not performed",
+    "github_image": "not published"
+  },
+  "limits": [
+    "Fixture preview does not send real email or scrape live sources.",
+    "New automatic source tag extraction was not added.",
+    "New work schema 2 reads legacy schema 1; writing a new record is explicit."
+  ]
+}

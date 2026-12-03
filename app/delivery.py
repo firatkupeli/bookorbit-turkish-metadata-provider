@@ -325,6 +325,9 @@ def install_delivery(app, authorize, web_guard, upload, static, operation_lock):
             "mail": app.state.mailer.ready,
             "mail_codes": app.state.mailer.code_ready,
             "mail_preview": getattr(app.state, "mail_preview", False),
+            "sender_email": (app.state.settings.smtp_from or app.state.settings.smtp_username)
+            if app.state.mailer.smtp_ready
+            else None,
             "reader_ttl": TTL,
             "mail_max_bytes": MAIL_BYTES,
         }

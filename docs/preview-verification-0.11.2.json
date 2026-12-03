@@ -1,0 +1,51 @@
+{
+  "version": "0.11.2",
+  "status": "local-repair-preview",
+  "date": "2026-12-03",
+  "automated": {
+    "pytest": 390,
+    "failed": 0,
+    "ruff": true,
+    "node_checks": true,
+    "safe_repair_cases": true,
+    "refusal_and_partial_repair_cases": true,
+    "unchanged_other_archive_members": true,
+    "skip_does_not_mark_ready": true,
+    "repair_undo_and_snapshot": true
+  },
+  "browser": {
+    "engine": "Edge",
+    "fixture_two_errors_before": 2,
+    "fixture_after_successful_repair": 0,
+    "partial_fixture_remaining_errors": 1,
+    "repaired_work_save_reload": true,
+    "metadata_preserved": true,
+    "undo_repair": true,
+    "skip_keeps_errors_and_enables_other_ready_zip": true,
+    "downloaded_kepub_check_errors": 0,
+    "font_cover_and_kobo_markup_verified": true,
+    "mobile_width": 390,
+    "mobile_action_bar_and_save": true,
+    "console_errors": 0
+  },
+  "reported_book": {
+    "file_provided": false,
+    "specific_chapter_cause_confirmed": false,
+    "chapters_from_screenshot": [
+      "OEBPS/text/chapter-09.xhtml",
+      "OEBPS/text/chapter-11.xhtml"
+    ]
+  },
+  "deployment": {
+    "nas_azure_gmail_bookorbit": "unchanged",
+    "previous_source_and_nas_zip_hashes": "verified unchanged",
+    "container_build": "not performed",
+    "github_image": "not published"
+  },
+  "limits": [
+    "Repairs only supported lexical UTF-8 XHTML errors, followed by strict XML validation.",
+    "No guessed text, missing content generation, chapter removal or external entity/DTD retrieval.",
+    "Fixture preview sends no real email and uses no live source traffic.",
+    "Real reported EPUB must be supplied for its specific diagnosis."
+  ]
+}

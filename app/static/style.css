@@ -328,6 +328,40 @@ input:disabled{opacity:.75}input[aria-invalid=true]{border-width:2px}.preview-ma
 .batch-progress button { min-height: 44px; }
 .final-actions { flex-wrap: wrap; }
 .final-actions > button { min-height: 44px; }
+.work-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 16px 20px; margin: 24px 0 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.tag-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 8px 3px 12px; border: 1px solid var(--selected-line); border-radius: 18px; background: var(--selected); }
+.tag-chip > span { overflow-wrap: anywhere; min-width: 0; }
+.tag-chip button { background: transparent; color: var(--ink); border: 0; min-width: 36px; min-height: 36px; font-size: 20px; }
+.tag-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag-controls input { flex: 1; min-width: 150px; }
+.tag-controls button { min-height: 44px; }
+.no-differences p { margin: 0 0 12px; }
+.work-panel > div:first-child { flex: 1; min-width: 240px; }
+.work-panel p { margin: 6px 0 0; }
+.work-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.work-panel #work-status { flex-basis: 100%; overflow-wrap: anywhere; }
+.work-panel #work-status.error { color: var(--error); }
+.work-resume { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; background: var(--selected); border: 1px solid var(--selected-line); border-radius: 8px; }
+.work-resume > div { flex: 1; min-width: 180px; }
+.queue-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 16px 0 6px; }
+.queue-filters > div:first-child { flex: 2; min-width: 200px; }
+.queue-filters > div { flex: 1; min-width: 180px; }
+.queue-filters label { margin-bottom: 6px; }
+.queue-selection { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.workspace-shell #batch-controls > .batch-empty-option { grid-column: 1 / -1; grid-row: 3; flex-wrap: wrap; }
+.workspace-shell #batch-scope { grid-column: 1 / -1; grid-row: 4; margin: 0; }
+.batch-empty-option input { flex-shrink: 0; }
+.kindle-guide { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 8px 0 20px; }
+.kindle-guide summary { cursor: pointer; font-weight: 700; }
+.kindle-guide li { margin: 10px 0; }
+.kindle-guide ol { padding-left: 24px; }
+.kindle-sender-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
+#kindle-sender { font-size: 1.15em; overflow-wrap: anywhere; user-select: all; }
+@media (min-width: 701px) and (max-width: 1100px) {
+  .workspace-shell #batch-controls > .batch-empty-option { grid-row: 5; }
+  .workspace-shell #batch-scope { grid-row: 6; }
+}
 @media (max-width: 800px) {
   .workspace-tabs { padding: 12px 16px; }
   .workspace-tabs button { flex: 1; }
@@ -335,3 +369,6 @@ input:disabled{opacity:.75}input[aria-invalid=true]{border-width:2px}.preview-ma
   .book-queue { max-height: 250px; }
   .queue-panel { padding: 16px; }
 }
+
+.repair-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.repair-actions button { min-height: 44px; }

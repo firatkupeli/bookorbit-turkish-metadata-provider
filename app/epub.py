@@ -7,6 +7,7 @@ import io
 import posixpath
 import re
 import stat
+import unicodedata
 import zipfile
 from datetime import UTC, datetime
 from urllib.parse import unquote, urlsplit
@@ -43,6 +44,23 @@ class EpubMetadata(BaseModel):
     isbn: str = Field(default="", max_length=64)
     series_name: str = Field(default="", max_length=1000)
     series_index: str = Field(default="", max_length=64)
+    # None preserves the original subject elements, including their refinements.
+    tags: list[str] | None = Field(default=None, max_length=200)
+
+    @field_validator("tags")
+    @classmethod
+    def valid_tags(cls, values):
+        if values is None:
+            return None
+        result, seen = [], set()
+        for value in values:
+            value = unicodedata.normalize("NFC", " ".join(value.split()))
+            if len(value) > 300:
+                raise ValueError("Her etiket en fazla 300 karakter olmalı.")
+            if value and value.casefold() not in seen:
+                result.append(value)
+                seen.add(value.casefold())
+        return result
 
     @field_validator("series_name", "series_index")
     @classmethod
@@ -335,6 +353,11 @@ class EpubDocument:
             "publisher": first("publisher"),
             "published_date": first("date"),
             "description": first("description"),
+            "tags": [
+                " ".join(text(node).split())
+                for node in children(self.metadata, DC, "subject")
+                if text(node)
+            ],
             "isbn": isbn,
             **read_series(self),
         }
@@ -511,6 +534,19 @@ class EpubDocument:
             self.set_people("creator", metadata.authors, "aut")
         if metadata.translators != existing["translators"]:
             self.set_people("contributor", metadata.translators, "trl")
+        if metadata.tags is not None and metadata.tags != existing["tags"]:
+            retained = {}
+            for node in children(self.metadata, DC, "subject"):
+                value = " ".join(text(node).split())
+                if value in metadata.tags and value not in retained:
+                    retained[value] = node
+                else:
+                    self.remove(node)
+            for value in metadata.tags:
+                node = retained.get(value)
+                self.metadata.appendChild(
+                    node if node is not None else self.element(DC, "subject", value)
+                )
         if (metadata.series_name, metadata.series_index) != (
             existing["series_name"],
             existing["series_index"],

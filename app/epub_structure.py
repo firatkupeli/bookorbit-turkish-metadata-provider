@@ -4,7 +4,10 @@ import posixpath
 import re
 from urllib.parse import quote, unquote, urlsplit
 from xml.dom import Node
+from xml.etree.ElementTree import ParseError
+from xml.parsers.expat import ExpatError
 
+from defusedxml.common import DefusedXmlException
 from defusedxml.minidom import parseString
 
 from app.epub import MAX_XML, OPF, EpubError, archive_path, children
@@ -112,7 +115,7 @@ def cover_pages(book):
             if not link or link[1] or link[0] not in book.entries:
                 break
             pages.append({"path": path, "image": link[0], "ref": ref})
-        except (ValueError, KeyError, UnicodeError):
+        except (ValueError, KeyError, UnicodeError, ParseError, ExpatError, DefusedXmlException):
             break
         finally:
             if document is not None:

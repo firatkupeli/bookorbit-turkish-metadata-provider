@@ -1,3 +1,3 @@
-# 0.10.0 yayın durumu
+# 0.11.2 yayın durumu
 
-Kullanıcı NAS testini başarılı bildirdi. Yayın paketi aynı çalışma kodunu içerir. Kitaplar/Düzenle/Gönder sekmeleri ve ortak seçili-kitap şeridi hazırdır. GitHub'a yükleme ve son commit için Tests, etiket yayını ve anonim imaj çekimi bekleniyor. Ağ, IP, Gmail ve BookOrbit bağlantıları korunmalıdır.
+NAS testleri ve onarım kullanıcı tarafından başarılı bildirildi. Kaydet/devam et, boş alanları doldurma, filtreler, Kindle rehberi, etiketler, sade karşılaştırma ve sınırlı onarım bu yayında birlikte yer alır. Yayın paketi kabul edilen NAS çalışma koduyla aynıdır. Kişisel önizleme göndereni örnek adresle değiştirildi; genel Compose/env şablonlarında işletmeci bilgileri bulunmaz. GitHub yüklemesi, son commit için Tests, etiket yayını ve anonim imaj çekimi bekleniyor. Mevcut ağ, IP, Gmail ve BookOrbit bağlantıları korunmalıdır.

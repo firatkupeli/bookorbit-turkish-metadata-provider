@@ -5,28 +5,28 @@
 Kitabını yükle, baskısını bul, alanlarda **Koru / Kullan** seç ve düzenlenen
 EPUB veya Kobo KEPUB dosyanı indir. BookOrbit ile de çalışan bağımsız bir web editörü.
 
-**0.10.0.** Kitaplar, Düzenle ve Gönder ayrı sekmelerde; seçili kitabın adı ve kapağı ortak üst şeritte. [Kullanım rehberi](docs/THREE-TABS-0.10.0.md).
+**0.11.2.** İsteğe bağlı kaydet/devam et, etiketler, yalnız boş alanları doldurma, sade karşılaştırma ve geri alınabilir XHTML onarımı. [Sürüm notları](docs/RELEASE-NOTES-0.11.2.md).
 
 ## Hazır imajla kurulum
 
 Docker kurulu bilgisayarında terminali aç ve şu tek komutu çalıştır:
 
 ```sh
-docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.10.0
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.11.2
 ```
 
-**[Künye’yi aç](http://localhost:8080)** ve bir EPUB veya KEPUB seç. Docker imajı ilk çalıştırmada indirir. Web editörü için e-posta ayarları isteğe bağlıdır. 0.10.0 imajı, v0.10.0 etiketinin Publish container işlemi başarılı olduktan sonra indirilebilir. Yayın öncesinde aşağıdaki kaynaktan derleme yolunu kullan.
+**[Künye’yi aç](http://localhost:8080)** ve bir EPUB veya KEPUB seç. Docker imajı ilk çalıştırmada indirir. Web editörü için e-posta ayarları isteğe bağlıdır. 0.11.2 imajı, v0.11.2 etiketinin Publish container işlemi başarılı olduktan sonra indirilebilir. Yayın öncesinde aşağıdaki kaynaktan derleme yolunu kullan.
 
-[0.10.0 sürüm notları](docs/RELEASE-NOTES-0.10.0.md) · [Doğrulama kapsamı](docs/publication-verification-0.10.0.json)
+[0.11.2 sürüm notları](docs/RELEASE-NOTES-0.11.2.md)
 
 **Otomatik arama.** Önce Kitapyurdu aranır. Eşleşme gelmezse Kitapseç denenir. Sonuçta kaynak ve varsa ISBN eşleşmesi görünür. İki kaynak da sonuç vermezse “Elle düzenlemeye devam et” ile kitabını tamamlayabilirsin. İndirilen kopyanın adı, örneğin `Sessiz Hasta-kunye.epub` olur.
 
 ### Docker Compose ile
 
-0.10.0 etiketi ve imajı yayımlandıktan sonra yalnızca o sürümün Compose dosyasını indirip başlat:
+0.11.2 etiketi ve imajı yayımlandıktan sonra yalnızca o sürümün Compose dosyasını indirip başlat:
 
 ```sh
-curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.10.0/compose.quickstart.yaml
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
@@ -34,14 +34,14 @@ Adres yine [localhost:8080](http://localhost:8080). Bu iki kurulum yolundan biri
 
 ### Kaynaktan derleme
 
-Önizlemeyi çalıştırmak veya kodu değiştirmek için kaynakları aç. Dockerfile'ın bulunduğu klasörde:
+Yayın öncesinde denemek veya kodu değiştirmek için kaynakları aç. Dockerfile'ın bulunduğu klasörde:
 
 ```sh
-docker build -t kunye:0.10.0-preview .
-docker run -d --name kunye-preview -p 127.0.0.1:18090:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.10.0-preview
+docker build -t kunye:0.11.2-local .
+docker run -d --name kunye-local -p 127.0.0.1:18093:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.11.2-local
 ```
 
-[Önizlemeyi aç](http://localhost:18090). Sağlık kontrolü için aynı adresin sonuna `/healthz` ekle.
+[Yerel kurulumu aç](http://localhost:18093). Sağlık kontrolü için aynı adresin sonuna `/healthz` ekle.
 
 ## Kitaplar, Düzenle ve Gönder
 
@@ -51,13 +51,19 @@ docker run -d --name kunye-preview -p 127.0.0.1:18090:8080 --init --read-only --
 
 Ortak üst şeritte seçili kitabın adı, kapağı, yazarı ve dosya adı görünür. Önceki/sonraki düğmeleriyle geçerken her kitabın düzenlemesi ve çıktı biçimi korunur. Bu üç sekme arasında gezinmek bekleyen e-posta kodunu silmez; başka dosya veya alıcı için yeni kod gerekir. [Kullanım rehberi](docs/THREE-TABS-0.10.0.md).
 
+## Etiketler, sade karşılaştırma ve onarım
+
+Kitabın mevcut etiketlerini gör, elle ekle/çıkar ve **Koru / Kullan** ile seç. Kaynaklardan yeni etiket getirilmez. Baskı seçince yalnız farklı alanlar görünür; **Tüm alanlar** ile aynı ve boş alanları da açabilirsin.
+
+Dosya kontrolü desteklenen XML hatalarını bulursa **Onarmayı dene** ile çalışma kopyasını düzelt, yeniden kontrol et veya onarımı geri al. Çözülemeyen kitabı **Bu kitabı atla** ile Hazır saymadan listede bırakıp diğer kitaplara geçebilirsin. Özgün dosyan ve metaveri/kapak seçimlerin korunur. Yeni kayıt şeması 3 eski 1/2 kayıtları okur; yeni kayıt eski sürümde açılmayabilir. [Onarım kapsamı ve kullanım](docs/REPAIR-0.11.2.md).
+
 ## Toplu kitap düzenleme
 
 Birden fazla EPUB/KEPUB seç, ortak alanları belirle ve **Seçilenlerin bilgilerini bul** düğmesine bas. Aramalar sırayla yapılır. Yalnız tek tam ISBN eşleşmesi otomatik hazırlanır; diğer baskılar kontrolüne bırakılır. **Kapaklar varsayılan olarak korunur.**
 
 Her kitabın bilgileri, kapak seçimi ve indirme biçimi kendisinde kalır. **Uygula ve sıradaki** ile ilerle, **Hazır olanları ZIP indir** ile seçilmiş hazır kitapları indir. Aynı adlı dosyalar numaralandırılır.
 
-Kuyruk bu sekmede tutulur; sayfayı yenilemek veya kapatmak kuyruğu temizler. Gönder sekmesi yalnız seçili kitabı aktarır; her kitap için yeni e-posta kodu gerekir. [Akış ve sınırlar](docs/BATCH-0.9.0.md).
+Kuyruk bu sekmede tutulur. İsteğe bağlı **Çalışmayı kaydet** ile özgün dosyaları, düzenlemeleri ve kapakları bu tarayıcıda saklayıp sonra devam edebilirsin. Otomatik kayıt yapılmaz; anahtarlar ve gönderim kodları kayda girmez. Kitap adı/yazar/dosya araması ve durum filtresi listeyi daraltır; toplu işlemler yalnız görünen seçili kitapları kapsar. **Yalnız boş alanları doldur** dolu veya elle düzenlediğin bilgileri korur. Gönder sekmesi yalnız seçili kitabı aktarır; her kitap için yeni e-posta kodu gerekir. [Akış ve sınırlar](docs/BATCH-0.9.0.md).
 
 ## BookOrbit’e bağlama
 
@@ -70,8 +76,8 @@ Yeni bir ortak Docker ağı kurulumu için:
 1. Yayın tamamlandığında iki yapılandırma dosyasını boş bir klasöre indir.
 
    ```sh
-   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.10.0/compose.yaml
-   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.10.0/.env.example
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/.env.example
    ```
 
 2. BookOrbit’in zaten kullandığı Docker ağının adını `.env` içine yaz:

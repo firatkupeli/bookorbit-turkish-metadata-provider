@@ -1,6 +1,6 @@
-# 0.10.0 yayın hazırlığı
+# 0.11.2 yayın hazırlığı
 
-NAS kabulü kullanıcı tarafından başarılı bildirildi. Çalışma kodu aynı NAS paketiyle eşleşir. Main dalındaki Dependabot iş akışı güncellemeleri korunur. Silinecek dosya yoktur. Son yükleme commit'inin Tests sonucu başarılı olunca v0.10.0 etiketiyle Pre-release hazırlanır. Publish container ve oturumsuz GHCR çekimi doğrulandıktan sonra Azure güncellemesine geçilir.
+NAS testleri ve onarım kullanıcı tarafından başarılı bildirildi. Uygulama kodu kabul edilen NAS paketiyle aynıdır. Güncel main iş akışı sürümleri korunur; test.yml yeni betiklerin sözdizimi kontrollerini ekler. Son yükleme commit'inin Tests sonucu geçince v0.11.2 etiketi ve Pre-release hazırlanır. Publish container ve oturumsuz GHCR çekimi ayrıca doğrulanır.
 
 ## Kaynak paketi oluşturma
 
