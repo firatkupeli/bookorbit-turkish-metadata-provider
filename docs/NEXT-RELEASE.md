@@ -1,3 +1,3 @@
-# 0.11.2 yayın durumu
+# Künye 0.12.1
 
-NAS testleri ve onarım kullanıcı tarafından başarılı bildirildi. Kaydet/devam et, boş alanları doldurma, filtreler, Kindle rehberi, etiketler, sade karşılaştırma ve sınırlı onarım bu yayında birlikte yer alır. Yayın paketi kabul edilen NAS çalışma koduyla aynıdır. Kişisel önizleme göndereni örnek adresle değiştirildi; genel Compose/env şablonlarında işletmeci bilgileri bulunmaz. GitHub yüklemesi, son commit için Tests, etiket yayını ve anonim imaj çekimi bekleniyor. Mevcut ağ, IP, Gmail ve BookOrbit bağlantıları korunmalıdır.
+Dosya başına EPUB/KEPUB sınırı 50 MiB. Sürüm, toplu KEPUB ZIP indirme ve ISBN bulunamayınca alternatif baskı önerilerini de içeriyor. 401 otomatik test geçti ve NAS kullanıcısı daha önce boyut sınırına takılan kitabın yüklenebildiğini doğruladı. [Sürüm notları](RELEASE-NOTES-0.12.1.md).

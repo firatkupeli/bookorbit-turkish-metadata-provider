@@ -372,3 +372,17 @@ input:disabled{opacity:.75}input[aria-invalid=true]{border-width:2px}.preview-ma
 
 .repair-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .repair-actions button { min-height: 44px; }
+.workspace-shell .batch-output { grid-column: 1 / 4; grid-row: 5; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.batch-output label { display: block; margin-bottom: 7px; font-weight: 600; }
+.batch-output select { width: 100%; max-width: 560px; }
+.batch-output .hint { margin: 7px 0 0; }
+.workspace-shell #batch-download { grid-column: 4; grid-row: 5; align-self: center; }
+@media (min-width: 701px) and (max-width: 1100px) {
+  .workspace-shell .batch-output { grid-column: 1; grid-row: 7; }
+  .workspace-shell #batch-download { grid-column: 2; grid-row: 7; }
+}
+@media (max-width: 700px) {
+  .workspace-shell .batch-output { width: 100%; }
+  .batch-output select { max-width: none; }
+  .workspace-shell #batch-download { align-self: stretch; }
+}

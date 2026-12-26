@@ -85,6 +85,9 @@ async def preview_index():
     banner = banner.replace(
         "</p>", '<button id="demo-repair" type="button">2 hatalı bölüm örneği</button></p>'
     )
+    banner = banner.replace(
+        "</p>", '<button id="demo-edition" type="button">Farklı ISBN / baskı örneği</button></p>'
+    )
     return HTMLResponse(
         html.replace("<main>", "<main>" + banner).replace(
             "</head>", '<script src="/preview/demo.js" defer></script></head>'
@@ -115,7 +118,7 @@ async def demo_epub(kind: str = "exact"):
     draw.rectangle((25, 25, 375, 575), outline="#e6ebce", width=2)
     draw.text((50, 150), "KUNYE", fill="#fffefa", font_size=48)
     draw.text((50, 230), "Deneme kitabi", fill="#e6ebce", font_size=32)
-    draw.text((50, 510), "0.11.2 onizleme", fill="#e6ebce", font_size=22)
+    draw.text((50, 510), "0.12.0 onizleme", fill="#e6ebce", font_size=22)
     image = io.BytesIO()
     cover.save(image, "PNG")
     with EpubDocument(sample_epub(duplicate_cover=False)) as book:
@@ -124,6 +127,8 @@ async def demo_epub(kind: str = "exact"):
         metadata.update(title="Çığlık", authors=["İpek Şahin"], isbn=ISBN, tags=["Roman", "Gizem"])
         if kind == "review":
             metadata["isbn"] = ""
+        elif kind == "edition":
+            metadata["isbn"] = "9786052957929"
         elif kind == "missing":
             metadata.update(title="missing", authors=[], isbn="")
         content = book.write(EpubMetadata(**metadata), image.getvalue(), upgrade_epub3=True)

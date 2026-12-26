@@ -5,28 +5,28 @@
 Kitabını yükle, baskısını bul, alanlarda **Koru / Kullan** seç ve düzenlenen
 EPUB veya Kobo KEPUB dosyanı indir. BookOrbit ile de çalışan bağımsız bir web editörü.
 
-**0.11.2.** İsteğe bağlı kaydet/devam et, etiketler, yalnız boş alanları doldurma, sade karşılaştırma ve geri alınabilir XHTML onarımı. [Sürüm notları](docs/RELEASE-NOTES-0.11.2.md).
+**0.12.1 önizleme.** Dosya başına 50 MiB EPUB/KEPUB yükleme, toplu KEPUB ZIP indirme ve tam ISBN bulunamadığında başlık/yazarla alternatif baskı önerileri. [Akış ve sınırlar](docs/WORKFLOW-0.12.0.md).
 
 ## Hazır imajla kurulum
 
 Docker kurulu bilgisayarında terminali aç ve şu tek komutu çalıştır:
 
 ```sh
-docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.11.2
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.12.1
 ```
 
-**[Künye’yi aç](http://localhost:8080)** ve bir EPUB veya KEPUB seç. Docker imajı ilk çalıştırmada indirir. Web editörü için e-posta ayarları isteğe bağlıdır. 0.11.2 imajı, v0.11.2 etiketinin Publish container işlemi başarılı olduktan sonra indirilebilir. Yayın öncesinde aşağıdaki kaynaktan derleme yolunu kullan.
+**[Künye’yi aç](http://localhost:8080)** ve bir EPUB veya KEPUB seç. Docker imajı ilk çalıştırmada indirir. Web editörü için e-posta ayarları isteğe bağlıdır. 0.12.1 imajı, v0.12.1 etiketinin Publish container işlemi başarılı olduktan sonra indirilebilir. Yayın öncesinde aşağıdaki kaynaktan derleme yolunu kullan.
 
-[0.11.2 sürüm notları](docs/RELEASE-NOTES-0.11.2.md)
+[0.12.1 sürüm notları](docs/RELEASE-NOTES-0.12.1.md)
 
 **Otomatik arama.** Önce Kitapyurdu aranır. Eşleşme gelmezse Kitapseç denenir. Sonuçta kaynak ve varsa ISBN eşleşmesi görünür. İki kaynak da sonuç vermezse “Elle düzenlemeye devam et” ile kitabını tamamlayabilirsin. İndirilen kopyanın adı, örneğin `Sessiz Hasta-kunye.epub` olur.
 
 ### Docker Compose ile
 
-0.11.2 etiketi ve imajı yayımlandıktan sonra yalnızca o sürümün Compose dosyasını indirip başlat:
+0.12.1 etiketi ve imajı yayımlandıktan sonra yalnızca o sürümün Compose dosyasını indirip başlat:
 
 ```sh
-curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/compose.quickstart.yaml
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.12.1/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
@@ -37,11 +37,11 @@ Adres yine [localhost:8080](http://localhost:8080). Bu iki kurulum yolundan biri
 Yayın öncesinde denemek veya kodu değiştirmek için kaynakları aç. Dockerfile'ın bulunduğu klasörde:
 
 ```sh
-docker build -t kunye:0.11.2-local .
-docker run -d --name kunye-local -p 127.0.0.1:18093:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.11.2-local
+docker build -t kunye:0.12.1-local .
+docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.12.1-local
 ```
 
-[Yerel kurulumu aç](http://localhost:18093). Sağlık kontrolü için aynı adresin sonuna `/healthz` ekle.
+[Yerel kurulumu aç](http://localhost:18095). Sağlık kontrolü için aynı adresin sonuna `/healthz` ekle.
 
 ## Kitaplar, Düzenle ve Gönder
 
@@ -76,8 +76,8 @@ Yeni bir ortak Docker ağı kurulumu için:
 1. Yayın tamamlandığında iki yapılandırma dosyasını boş bir klasöre indir.
 
    ```sh
-   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/compose.yaml
-   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/.env.example
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.12.1/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.12.1/.env.example
    ```
 
 2. BookOrbit’in zaten kullandığı Docker ağının adını `.env` içine yaz:

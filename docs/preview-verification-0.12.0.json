@@ -1,0 +1,35 @@
+{
+  "version": "0.12.0",
+  "date": "2026-12-04",
+  "status": "local-preview-awaiting-user-acceptance",
+  "automated": {"pytestPassed": 401, "pytestFailed": 0, "ruff": true},
+  "browser": {
+    "engine": "Edge",
+    "fixtureBatchReady": 2,
+    "fixtureBatchReview": 2,
+    "kepubZipDownloaded": true,
+    "zipBookCount": 2,
+    "koboMarkupVerified": true,
+    "originalImageBytesPreserved": true,
+    "downloadedBookCheckErrors": 0,
+    "alternativeISBNBadge": true,
+    "alternativeSourceDescriptionApplied": true,
+    "originalISBNAndCoverPreserved": true,
+    "sharedFormatSaveReloadResume": true,
+    "mobileViewportWidth": 390,
+    "horizontalOverflow": false,
+    "consoleErrors": 0
+  },
+  "deployment": {
+    "nasAzureGmailBookOrbit": "unchanged",
+    "newEnvironmentVariables": false,
+    "containerBuild": "not-performed",
+    "githubImagePublication": "not-performed"
+  },
+  "scope": {
+    "liveSourcesAndSMTP": "not-used-in-fixture-preview",
+    "newProviders": "not-added-by-user-scope-choice",
+    "bookOrbitISBNContract": "strict-unchanged",
+    "physicalKoboV6": "not-independently-tested"
+  }
+}

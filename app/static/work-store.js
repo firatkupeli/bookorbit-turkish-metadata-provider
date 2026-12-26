@@ -53,6 +53,7 @@ function edition(value) {
   const url = new URL(value.url);
   if (url.protocol !== 'https:' || !['www.kitapyurdu.com','www.kitapsec.com'].includes(url.hostname)) throw invalid();
   return {providerId: text(value.providerId, 200), url: url.href, title: text(value.title, 1000),
+    alternativeEdition: Boolean(value.alternativeEdition), isbn13: text(value.isbn13, 64), isbn10: text(value.isbn10, 64),
     authors: (value.authors || []).map(person => text(person, 1000)),
     publisher: text(value.publisher, 1000), pages: Number.isFinite(value.pages) ? value.pages : null};
 }
@@ -91,10 +92,10 @@ export function packWork(model) {
     if (!id || ids.has(id)) throw invalid();
     ids.add(id);
     const current = currentBook(item.current);
-    const file = current ? binary(item.file, 25 * 1024 * 1024) : new Blob([]);
+    const file = current ? binary(item.file, 50 * 1024 * 1024) : new Blob([]);
     if (!file) throw invalid();
     return {id, file, fileName: text(item.fileName || item.file.name, 1000),
-      repairFile:binary(item.repairFile,25 * 1024 * 1024),repairSummary:text(item.repairSummary,1000),skipped:Boolean(item.skipped),
+      repairFile:binary(item.repairFile,50 * 1024 * 1024),repairSummary:text(item.repairSummary,1000),skipped:Boolean(item.skipped),
       current, editor: editor(item.editor), checked: Boolean(item.checked),
       stage: enumValue(item.stage, ['ready','review','error','processing'], 'review') === 'processing' ? 'review' : item.stage || 'review',
       message: text(item.message, 2000)};
@@ -107,6 +108,7 @@ export function packWork(model) {
     target: enumValue(model.target, ['reader','email','kindle'], 'reader'),
     query: text(model.query, 1000), filter: enumValue(model.filter, ['all','ready','review','error'], 'all'),
     batch: {source: enumValue(model.batch?.source, SOURCE_NAMES, 'auto'),
+      outputFormat: enumValue(model.batch?.outputFormat, ['per-book','original','kepub'], 'per-book'),
       emptyOnly: Boolean(model.batch?.emptyOnly), cover: Boolean(model.batch?.cover),
       fields: FIELD_NAMES.filter(key => model.batch?.fields?.includes(key))}};
 }

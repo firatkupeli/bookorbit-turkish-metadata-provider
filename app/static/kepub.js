@@ -18,7 +18,7 @@ export async function convertToKepub(blob, progress) {
         progress:percent=>progress?.(Math.round(percent*100)),
         warn:checkConversionWarning
       });
-      if(result.byteLength>25*1024*1024) throw new Error('Dönüştürülen KEPUB 25 MiB sınırını aşıyor.');
+      if(result.byteLength>50*1024*1024) throw new Error('Dönüştürülen KEPUB 50 MiB sınırını aşıyor.');
       return new Blob([result],{type:'application/epub+zip'});
     } catch(error) {
       if(error instanceof AlreadyKepubError) return blob;

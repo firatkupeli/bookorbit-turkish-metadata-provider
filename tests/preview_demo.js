@@ -14,6 +14,11 @@ async function loadDemoBatch(){
 }
 document.getElementById('demo-load').addEventListener('click',loadDemo);
 document.getElementById('demo-batch').addEventListener('click',loadDemoBatch);
+document.getElementById('demo-edition').addEventListener('click',async()=>{
+  const response=await fetch('/preview/sample.epub?kind=edition');
+  await addBooks([new File([await response.blob()],'Farkli-baski.epub',{type:'application/epub+zip'})]);
+  selectEditorView('edit');
+});
 document.getElementById('demo-repair').addEventListener('click',async()=>{
   const files=[];
   for(const [name,kind] of [['Onarim-denemesi.epub','repair'],['Onarilamayan-ornek.epub','unrepairable']]){

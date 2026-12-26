@@ -23,7 +23,9 @@ class ProviderService:
         self.cache = cache
         self._work_lock = asyncio.Lock()
 
-    async def search(self, request: SearchRequest) -> SearchResult:
+    async def search(
+        self, request: SearchRequest, *, deadline: float | None = None
+    ) -> SearchResult:
         # Single-source web searches and combined API searches share book records,
         # but must never reuse one another's search results.
         key = json.dumps([list(self.registry.sources), request.model_dump()], ensure_ascii=False)
@@ -32,7 +34,9 @@ class ProviderService:
         if self._work_lock.locked():
             raise ProviderError("provider_busy", 429, 2)
         async with self._work_lock:
-            deadline = time.monotonic() + self.settings.deadline_seconds
+            deadline = min(
+                deadline or float("inf"), time.monotonic() + self.settings.deadline_seconds
+            )
             result = SearchResult()
             first_error = None
 

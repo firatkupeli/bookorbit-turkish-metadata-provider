@@ -40,14 +40,19 @@ const document = {
 };
 const context = vm.createContext({
   document, console, URL, File, Blob, FormData, Response, Headers, URLSearchParams,
+  testCreateBookZip:createBookZip,
   structuredClone, crypto, clearTimeout, setTimeout: fn => {fn(); return 0;},
 });
 for (const name of ['dates.js', 'queue.js', 'work.js', 'repair.js']) {
-  vm.runInContext(await readFile(new URL('../app/static/' + name, import.meta.url), 'utf8'), context);
+  let script=await readFile(new URL('../app/static/' + name, import.meta.url), 'utf8');
+  // Only replace the browser module loader; the queue and ZIP code remain real.
+  if(name==='queue.js')script=script.replace("await import('/assets/zip.js?v=' + document.body.dataset.assetTag)", '({createBookZip:testCreateBookZip})');
+  vm.runInContext(script, context);
 }
 const app = await readFile(new URL('../app/static/app.js', import.meta.url), 'utf8');
 vm.runInContext(app.slice(0, app.indexOf("$('send-reader').addEventListener")), context);
 const run = code => vm.runInContext(code, context);
+run('const originalRequestSearch=requestSearch;');
 
 run(`
 function entry(id) {
@@ -387,6 +392,88 @@ await run('readyAndNext()');
 assert.equal(run('activeEntry.stage'),'error');
 assert.equal(run('books.filter(book=>book.stage==="ready").length'),2);
 console.log('Faulty-book blocking, skip-and-continue, working-copy repair/undo, resume and metadata retention passed.');
+
+// The shared output override must not alter per-book preferences or include
+// hidden, unselected, review or faulty entries. Use the actual queue and ZIP writer.
+run(`
+activeEntry=null;books.splice(0);file=current=prepared=null;
+const groupA=entry('Toplu A'),groupB=entry('Toplu B'),groupHidden=entry('Gizli'),groupReview=entry('Toplu kontrol');
+for(const item of [groupA,groupB,groupHidden])item.stage='ready';
+groupB.current.input_format='kepub';
+books.push(groupA,groupB,groupHidden,groupReview);activateBook(groupA);
+$('title').value='Toplu A elle başlık';choices.title.use=true;choices.title.manual=true;
+$('output-format').value='original';saveActiveBook();activateBook(groupB);
+$('output-format').value='kepub';saveActiveBook();activateBook(groupA);
+$('queue-search').value='toplu';$('queue-filter').value='all';
+$('batch-output-format').value='kepub';
+const queueExports=[],queueDownloads=[];
+let groupFailure=false,groupCancel=false;
+prepareBook=async format=>{
+  queueExports.push({id:activeEntry.id,format,title:metadata().title,cover:coverUsed});
+  const data=report();if(groupFailure&&activeEntry.id===groupA.id)data.errors=1;
+  if(groupCancel)batchStopped=true;
+  const name=activeEntry.id+'-kunye'+(format==='kepub'||current.input_format==='kepub'?'.kepub.epub':'.epub');
+  return {name,blob:new Blob([JSON.stringify(queueExports.at(-1))]),data:{report:data}};
+};
+downloadBlob=(blob,name)=>queueDownloads.push({blob,name});
+renderQueue();
+`);
+assert.match(run("$('batch-download').textContent"), /KEPUB ZIP indir \(2\)/);
+await run('downloadQueue()');
+assert.equal(run('queueExports.length'),2);
+assert.equal(run('queueExports.every(item=>item.format==="kepub")'),true);
+assert.equal(run('queueExports[0].title'),'Toplu A elle başlık');
+assert.equal(run('queueExports.every(item=>!item.cover)'),true);
+assert.equal(run('groupA.editor.outputFormat'),'original');
+assert.equal(run('groupB.editor.outputFormat'),'kepub');
+assert.equal(run('activeEntry.id'),'Toplu A');
+assert.equal(run("$('output-format').value"),'original');
+assert.equal(run('queueDownloads.length'),1,run("$('status').textContent"));
+if(process.argv[2])await writeFile(process.argv[2]+'.kepub.zip',new Uint8Array(await run('queueDownloads[0].blob.arrayBuffer()')));
+run("$('batch-output-format').value='per-book';queueExports.splice(0);");
+await run('downloadQueue()');
+assert.equal(run('queueExports.map(item=>item.format).join()'),'original,kepub');
+run("$('batch-output-format').value='original';queueExports.splice(0);");
+await run('downloadQueue()');
+assert.equal(run('queueExports.every(item=>item.format==="original")'),true);
+context.groupWork=structuredClone(packWork(run('workModel()')));
+run('hydrateWork(groupWork)');
+assert.equal(run("$('batch-output-format').value"),'original');
+run("$('batch-output-format').value='kepub';groupFailure=true;");
+await run('downloadQueue()');
+assert.equal(run('activeEntry.stage'),'error');
+assert.equal(run('books.find(item=>item.id==="Toplu B").stage'),'ready');
+assert.match(run("$('status').textContent"),/1 kitap hata nedeniyle/);
+const downloadsBeforeCancel=run('queueDownloads.length');
+run('groupFailure=false;groupCancel=true;');
+await run('downloadQueue()');
+assert.equal(run('queueDownloads.length'),downloadsBeforeCancel);
+console.log('Shared KEPUB/original/per-book ZIP modes, selection scope, preserved edits/covers/preferences, restore, output errors and cancellation passed.');
+
+run(`
+activeEntry=null;books.splice(0);file=current=prepared=null;
+const editionBook=entry('Baskı');
+editionBook.current.metadata.isbn='9786255539007';editionBook.current.metadata.publisher='Özgün yayınevi';
+books.push(editionBook);activateBook(editionBook);
+api=async()=>new Response(JSON.stringify({matches:[{providerId:'kitapyurdu:711075',title:'Başka baskı',authors:['Yazar'],publisher:'Yeni yayınevi',isbn13:'9786052957929',description:'Kaynak açıklaması',url:'https://www.kitapyurdu.com/kitap/baski/711075.html'}],partial:false}),{headers:{'X-Alternative-Editions':'kitapyurdu:711075','X-Isbn-Matches':'','X-Search-Mode':'alternatives','X-Requested-Isbn':'9786255539007'}});
+`);
+const editionSearch=await run('originalRequestSearch()');
+assert.equal(editionSearch.matches[0].alternativeEdition,true);
+assert.equal(run("$('search-isbn').value"),'9786255539007');
+context.editionSearch=editionSearch;
+await run('selectBook(editionSearch.matches[0],null,{loadCover:false})');
+run('applyBulk(false)');
+assert.equal(run('metadata().isbn'),'9786255539007');
+assert.equal(run('metadata().publisher'),'Özgün yayınevi');
+assert.equal(run('metadata().description'),'Kaynak açıklaması');
+assert.equal(run('coverUsed'),false);
+context.editionWork=structuredClone(packWork(run('workModel()')));
+run('hydrateWork(editionWork);applyBulk(false);');
+assert.equal(run('selected.alternativeEdition'),true);
+assert.equal(run('metadata().isbn'),'9786255539007');
+run('choices.isbn.use=true;');
+assert.equal(run('metadata().isbn'),'9786052957929','Per-field Use remains an explicit override');
+console.log('Alternative edition badges, unchanged query ISBN, protected edition fields and resume passed.');
 
 const archive = await createBookZip([
   {name:'Şehit-kunye.epub',blob:new Blob(['first EPUB'])},

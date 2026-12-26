@@ -32,13 +32,13 @@ from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from app.assets import render_html
-from app.epub import EpubDocument, EpubError, book_filename, kepub_filename
+from app.epub import MAX_UPLOAD, EpubDocument, EpubError, book_filename, kepub_filename
 from app.errors import ProviderError
 from app.mail_codes import MailCodes, challenge_response
 
 TTL = 600
 MAX_SESSIONS = 24
-QUEUE_BYTES = 32 * 1024 * 1024
+QUEUE_BYTES = MAX_UPLOAD  # Total staged bytes in the default 64 MiB tmpfs.
 MAIL_BYTES = 17 * 1024 * 1024  # MIME base64 must fit Gmail's message budget.
 EMAIL = re.compile(
     r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,187}[A-Za-z0-9])?\.[A-Za-z]{2,63}\Z"

@@ -13,7 +13,7 @@ function workModel() {
   saveActiveBook();
   return {items: books, activeId: activeEntry?.id, view: editorView, target: deliveryTarget,
     query: $('queue-search').value, filter: $('queue-filter').value,
-    batch: {source: $('batch-source').value, emptyOnly: $('batch-empty-only').checked,
+    batch: {source: $('batch-source').value, outputFormat: batchOutputFormat(), emptyOnly: $('batch-empty-only').checked,
       cover: $('batch-cover').checked, fields: fields.filter(key => $('batch-field-' + key).checked)}};
 }
 function revokeBookImages() {
@@ -42,6 +42,7 @@ function hydrateWork(record) {
   $('queue-search').value = record.query;
   $('queue-filter').value = record.filter;
   $('batch-source').value = record.batch.source;
+  $('batch-output-format').value = record.batch.outputFormat || 'per-book';
   $('batch-empty-only').checked = record.batch.emptyOnly;
   $('batch-cover').checked = record.batch.cover;
   renderBatchCoverHint();

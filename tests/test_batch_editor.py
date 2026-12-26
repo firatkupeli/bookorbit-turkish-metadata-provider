@@ -37,6 +37,10 @@ def test_batch_state_and_zip_with_real_node_and_python_zipfile(tmp_path):
             b"second EPUB",
             b"Kobo EPUB",
         ]
+    with zipfile.ZipFile(str(archive_path) + ".kepub.zip") as archive:
+        assert archive.testzip() is None
+        assert archive.namelist() == ["Toplu A-kunye.kepub.epub", "Toplu B-kunye.kepub.epub"]
+        assert all(b'"format":"kepub"' in archive.read(name) for name in archive.namelist())
 
 
 def test_batch_assets_are_served_and_bookorbit_contract_is_preserved():

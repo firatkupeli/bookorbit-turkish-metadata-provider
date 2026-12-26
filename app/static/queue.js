@@ -202,7 +202,9 @@ function renderQueue() {
   }
   $('batch-fetch').disabled = !checked.length || busy;
   $('batch-download').disabled = !ready.length || busy;
-  $('batch-download').textContent = 'Hazır olanları ZIP indir (' + ready.length + ')';
+  const batchFormat = batchOutputFormat();
+  $('batch-output-format').disabled = busy;
+  $('batch-download').textContent = 'Hazır olanları ' + (batchFormat === 'kepub' ? 'KEPUB ' : '') + 'ZIP indir (' + ready.length + ')';
   $('queue-ready').hidden = valid.length < 2;
   $('queue-ready').disabled = !file || busy || (choices.published_date.use && Boolean(KunyeDates.error(inputValue('published_date'))));
   $('queue-skip').hidden = valid.length < 2;
@@ -333,8 +335,8 @@ async function addBooks(candidates) {
           checked: true, stage: 'review', message: 'Baskı seç veya elle düzenle'};
         status((index + 1) + ' / ' + candidates.length + ' · ' + candidate.name + ' okunuyor…');
         try {
-          if (!/\.(?:epub|kepub)$/i.test(candidate.name) || candidate.size > 25 * 1024 * 1024) {
-            throw new Error('Dosya başına en fazla 25 MiB EPUB veya KEPUB seç.');
+          if (!/\.(?:epub|kepub)$/i.test(candidate.name) || candidate.size > 50 * 1024 * 1024) {
+            throw new Error('Dosya başına en fazla 50 MiB EPUB veya KEPUB seç.');
           }
           const form = new FormData();
           form.append('file', candidate);
@@ -383,7 +385,7 @@ async function findBatchMetadata() {
           const exact = data.matches.filter(book => data.exact.includes(book.providerId));
           if (exact.length !== 1) {
             entry.stage = 'review';
-            entry.message = data.matches.length ? 'Kontrol et · Baskını seç' :
+            entry.message = data.alternatives?.length ? 'Kontrol et · Olası başka baskı' : data.matches.length ? 'Kontrol et · Baskını seç' :
               data.partial ? 'Elle düzenle · Kaynaklara erişilemedi' : 'Elle düzenle · Eşleşme bulunamadı';
             saveActiveBook();
             continue;
@@ -474,10 +476,17 @@ async function readyAndNext() {
   });
 }
 
+function batchOutputFormat() {
+  const value = $('batch-output-format').value;
+  return ['original', 'kepub'].includes(value) ? value : 'per-book';
+}
+
 async function downloadQueue() {
   const targets = visibleBooks().filter(entry => entry.checked && entry.stage === 'ready');
   if (busy || !targets.length) return;
+  const batchFormat = batchOutputFormat();
   const originalEntry = activeEntry;
+  saveActiveBook();
   await action('ZIP hazırlanıyor…', async () => {
     startQueueWork(targets.length);
     const outputs = [];
@@ -486,7 +495,10 @@ async function downloadQueue() {
         if (batchStopped) break;
         activateBook(entry);
         try {
-          const result = await queueRequest(() => prepareBook($('output-format').value));
+          const outputFormat = batchFormat === 'per-book' ? $('output-format').value : batchFormat;
+          status((index + 1) + ' / ' + targets.length + ' · ' + entryTitle(entry) + (outputFormat === 'kepub' ? ' · KEPUB hazırlanıyor…' : ' · Hazırlanıyor…'));
+          const result = await queueRequest(() => prepareBook(outputFormat));
+          if (result.data.report.errors) throw new Error('Hazırlanan dosyada ' + result.data.report.errors + ' hata var. Kitabı kontrol et veya onarmayı dene.');
           outputs.push({name: result.name, blob: result.blob});
         } catch (error) {
           entry.stage = error.code === 'batch_stopped' ? 'review' : 'error';
@@ -508,7 +520,8 @@ async function downloadQueue() {
         status(done + ' / ' + total + ' · ZIP paketleniyor…');
       });
       downloadBlob(archive, 'Kunye-kitaplar.zip');
-      status(outputs.length + ' kitap ZIP olarak indirildi.', false, true);
+      const failed = targets.filter(entry => entry.stage === 'error').length;
+      status(outputs.length + ' kitap ' + (batchFormat === 'kepub' ? 'KEPUB ' : '') + 'ZIP olarak indirildi.' + (failed ? ' ' + failed + ' kitap hata nedeniyle eklenmedi; listeden inceleyebilirsin.' : ''), false, true);
     } catch (error) {
       if (error.code === 'batch_stopped') status(error.message, false, true);
       else throw error;
@@ -600,6 +613,7 @@ function installQueue() {
   $('batch-cover').addEventListener('change', renderBatchCoverHint);
   $('batch-fetch').addEventListener('click', findBatchMetadata);
   $('batch-download').addEventListener('click', downloadQueue);
+  $('batch-output-format').addEventListener('change', renderQueue);
   $('queue-ready').addEventListener('click', readyAndNext);
   $('queue-skip').addEventListener('click', skipBook);
   $('batch-stop').addEventListener('click', () => {

@@ -7,7 +7,7 @@ import shutil
 import zipfile
 from html.entities import html5
 
-from app.epub import MAX_EXPANDED, MAX_UPLOAD, MAX_XML, OPF, EpubError, children
+from app.epub import MAX_BOOK_MIB, MAX_EXPANDED, MAX_UPLOAD, MAX_XML, OPF, EpubError, children
 from app.epub_check import PARSE_ERRORS
 from app.epub_structure import XHTML, item_path, nodes, xml_document
 
@@ -163,5 +163,5 @@ def repair_book(book):
                     shutil.copyfileobj(source, destination, length=65536)
     payload = output.getvalue()
     if len(payload) > MAX_UPLOAD:
-        raise EpubError("Onarılan EPUB 25 MiB sınırını aşıyor.")
+        raise EpubError(f"Onarılan EPUB {MAX_BOOK_MIB} MiB sınırını aşıyor.")
     return payload, len(replacements), edits

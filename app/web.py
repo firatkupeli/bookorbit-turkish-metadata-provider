@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
-from starlette.exceptions import HTTPException
+from starlette.formparsers import MultiPartException, MultiPartParser
 
 from app.assets import render_html
 from app.delivery import install_delivery
@@ -34,9 +34,17 @@ from app.errors import ProviderError
 from app.images import image_info
 from app.models import SearchRequest, SearchResult
 from app.text import isbn13, normalize_isbn, normalize_text
+from app.web_search import search_editions
 
 STATIC = Path(__file__).parent / "static"
 MAX_OPTIONS = 256 * 1024
+MAX_BOOK_REQUEST = MAX_UPLOAD + MAX_COVER + MAX_OPTIONS + 8192
+
+
+class EditorMultipartParser(MultiPartParser):
+    # One upload is parsed at a time. Keep these bounded parts in memory so
+    # an upload can finish while a large Kobo download waits in /tmp.
+    spool_max_size = MAX_BOOK_REQUEST
 
 
 def export_validation_message(error):
@@ -107,60 +115,62 @@ class ExportOptions(BaseModel):
 async def upload(request, cover_only=False):
     if not request.headers.get("content-type", "").startswith("multipart/form-data;"):
         raise ProviderError("multipart_upload_required", 415)
-    data = bytearray()
+    limit = MAX_COVER + 4096 if cover_only else MAX_BOOK_REQUEST
+
+    async def bounded_stream():
+        received = 0
+        async for chunk in request.stream():
+            received += len(chunk)
+            if received > limit:
+                raise ProviderError("upload_too_large", 413)
+            yield chunk
+
     try:
         async with asyncio.timeout(30):
-            async for chunk in request.stream():
-                limit = (
-                    MAX_COVER + 4096 if cover_only else MAX_UPLOAD + MAX_COVER + MAX_OPTIONS + 8192
-                )
-                if len(data) + len(chunk) > limit:
-                    raise ProviderError("upload_too_large", 413)
-                data.extend(chunk)
+            form = await EditorMultipartParser(
+                request.headers,
+                bounded_stream(),
+                max_files=1 if cover_only else 2,
+                max_fields=1,
+                max_part_size=MAX_OPTIONS,
+            ).parse()
     except TimeoutError:
         raise ProviderError("upload_timeout", 408) from None
-    body = bytes(data)
-
-    async def receive():
-        return {"type": "http.request", "body": body, "more_body": False}
-
-    bounded = Request(request.scope, receive)
-    try:
-        async with bounded.form(
-            max_files=1 if cover_only else 2, max_fields=1, max_part_size=MAX_OPTIONS
-        ) as form:
-            items = list(form.multi_items())
-            file = form.get("file")
-            cover = form.get("cover")
-            cover_content = None
-            if cover is not None:
-                if not isinstance(cover, UploadFile) or not (cover.filename or "").lower().endswith(
-                    (".jpg", ".jpeg", ".png")
-                ):
-                    raise EpubError("Kapak için JPG veya PNG dosyası seçin.")
-                cover_content = await cover.read(MAX_COVER + 1)
-                if not cover_content or len(cover_content) > MAX_COVER:
-                    raise EpubError("Kapak en fazla 5 MiB olabilir.")
-            if cover_only:
-                if len(items) != 1 or cover_content is None:
-                    raise EpubError("Tek bir JPG veya PNG kapağı seçin.")
-                return None, "", cover.filename, cover_content
-            if (
-                not isinstance(file, UploadFile)
-                or not (file.filename or "").lower().endswith((".epub", ".kepub"))
-                or len(items) != len(form)
-                or any(k not in ("file", "options", "cover") for k, _ in items)
-            ):
-                raise EpubError("Tek bir .epub, .kepub.epub veya .kepub dosyası seçin.")
-            content = await file.read(MAX_UPLOAD + 1)
-            if len(content) > MAX_UPLOAD:
-                raise ProviderError("upload_too_large", 413)
-            options = form.get("options", "")
-            if not isinstance(options, str) or len(options.encode()) > MAX_OPTIONS:
-                raise EpubError("Metadata boyutu sınırı aşıldı.")
-            return content, options, file.filename or "book.epub", cover_content
-    except HTTPException:
+    except MultiPartException:
         raise EpubError("Dosya yükleme biçimi geçersiz.") from None
+
+    try:
+        items = list(form.multi_items())
+        file = form.get("file")
+        cover = form.get("cover")
+        cover_content = None
+        if cover is not None:
+            if not isinstance(cover, UploadFile) or not (cover.filename or "").lower().endswith(
+                (".jpg", ".jpeg", ".png")
+            ):
+                raise EpubError("Kapak için JPG veya PNG dosyası seçin.")
+            if not cover.size or cover.size > MAX_COVER:
+                raise EpubError("Kapak en fazla 5 MiB olabilir.")
+            cover_content = await cover.read()
+        if cover_only:
+            if len(items) != 1 or cover_content is None:
+                raise EpubError("Tek bir JPG veya PNG kapağı seçin.")
+            return None, "", cover.filename, cover_content
+        if (
+            not isinstance(file, UploadFile)
+            or not (file.filename or "").lower().endswith((".epub", ".kepub"))
+            or len(items) != len(form)
+            or any(k not in ("file", "options", "cover") for k, _ in items)
+        ):
+            raise EpubError("Tek bir .epub, .kepub.epub veya .kepub dosyası seçin.")
+        if file.size is not None and file.size > MAX_UPLOAD:
+            raise ProviderError("upload_too_large", 413)
+        options = form.get("options", "")
+        if not isinstance(options, str) or len(options.encode()) > MAX_OPTIONS:
+            raise EpubError("Metadata boyutu sınırı aşıldı.")
+        return await file.read(), options, file.filename or "book.epub", cover_content
+    finally:
+        await form.close()
 
 
 def install_web(app, authorize):
@@ -247,38 +257,14 @@ def install_web(app, authorize):
             isbn=normalized,
             limit=min(limit, app.state.service.settings.max_results),
         )
-        services = app.state.web_services
-        if source == "all":
-            searched = list(services)
-            result = await app.state.service.search(params)
-        elif source == "auto":
-            searched = []
-            partial = False
-            result = SearchResult()
-            for key in ("kitapyurdu", "kitapsec"):
-                searched.append(key)
-                try:
-                    result = await services[key].search(params)
-                except ProviderError as exc:
-                    if exc.code == "provider_busy":
-                        raise
-                    partial = True
-                    continue
-                partial |= result.partial
-                if result.matches:
-                    break
-            result = result.model_copy(update={"partial": partial})
-        else:
-            searched = [source]
-            result = await services[source].search(params)
-        target = isbn13(normalized) if normalized else None
-        exact = []
-        if target:
-            for book in result.matches:
-                if any(value and isbn13(value) == target for value in (book.isbn13, book.isbn10)):
-                    exact.append(book.providerId)
+        result, searched, exact, alternatives, mode = await search_editions(
+            app.state.web_services, params, source, app.state.service.settings.deadline_seconds
+        )
         response.headers["X-Searched-Sources"] = ",".join(searched)
         response.headers["X-Isbn-Matches"] = ",".join(exact)
+        response.headers["X-Alternative-Editions"] = ",".join(alternatives)
+        response.headers["X-Search-Mode"] = mode
+        response.headers["X-Requested-Isbn"] = isbn13(normalized) if normalized else ""
         return result
 
     @app.post("/web/cover/inspect", dependencies=dependencies, include_in_schema=False)
@@ -348,109 +334,115 @@ def install_web(app, authorize):
             },
         )
 
-    async def process(request, writing=False, checking=False, repairing=False):
+    async def editor_slot():
         if lock.locked():
             raise ProviderError("editor_busy", 429, 2)
         async with lock:
-            content, raw_options, input_name, manual_cover = await upload(request)
-            try:
-                options = ExportOptions.model_validate_json(raw_options) if writing else None
+            # Keep the slot until the response is sent, including large downloads.
+            yield
 
-                def validate_metadata():
-                    data = dict(options.metadata)
-                    if options.preserve_tags:
-                        data["tags"] = None
+    editor_dependencies = [*dependencies, Depends(editor_slot)]
+
+    async def process(request, writing=False, checking=False, repairing=False):
+        content, raw_options, input_name, manual_cover = await upload(request)
+        try:
+            options = ExportOptions.model_validate_json(raw_options) if writing else None
+
+            def validate_metadata():
+                data = dict(options.metadata)
+                if options.preserve_tags:
+                    data["tags"] = None
+                with EpubDocument(content) as original:
+                    series = original.metadata_dict()
+                context = {key: series[key] for key in ("series_name", "series_index")}
+                for key in ("series_name", "series_index"):
+                    data.setdefault(key, series[key])
+                if options.preserve_published_date is not False:
                     with EpubDocument(content) as original:
-                        series = original.metadata_dict()
-                    context = {key: series[key] for key in ("series_name", "series_index")}
-                    for key in ("series_name", "series_index"):
-                        data.setdefault(key, series[key])
-                    if options.preserve_published_date is not False:
-                        with EpubDocument(content) as original:
-                            original_date = original.metadata_dict()["published_date"]
-                        if (
-                            options.preserve_published_date
-                            or data.get("published_date") == original_date
-                        ):
-                            data["published_date"] = original_date
-                            context["preserve_published_date"] = True
-                    return EpubMetadata.model_validate(data, context=context)
+                        original_date = original.metadata_dict()["published_date"]
+                    if (
+                        options.preserve_published_date
+                        or data.get("published_date") == original_date
+                    ):
+                        data["published_date"] = original_date
+                        context["preserve_published_date"] = True
+                return EpubMetadata.model_validate(data, context=context)
 
-                metadata = await run_in_threadpool(validate_metadata) if options else None
-                if manual_cover is not None and (not options or options.cover_provider_id):
-                    raise EpubError("Tek bir kapak kaynağı seçin.")
-                if manual_cover is not None:
-                    await run_in_threadpool(image_info, manual_cover)
-                cover = (
-                    await cover_bytes(request, options.cover_provider_id)
-                    if options and options.cover_provider_id
-                    else None
-                )
-                cover = manual_cover if manual_cover is not None else cover
-                if (
-                    cover is not None
-                    and options.expected_cover_sha256
-                    and hashlib.sha256(cover).hexdigest() != options.expected_cover_sha256
-                ):
-                    raise EpubError(
-                        "Kaynak kapağı değişmiş. Baskıyı yeniden seçip kapağı kontrol edin."
-                    )
-
-                def work():
-                    with EpubDocument(content) as book:
-                        if repairing:
-                            from app.epub_repair import repair_book
-
-                            return (
-                                *repair_book(book),
-                                kepub_filename(input_name) or book.has_kepub_markup(),
-                            )
-                        if options:
-                            return (
-                                book.write(metadata, cover, upgrade_epub3=options.upgrade_epub3),
-                                kepub_filename(input_name) or book.has_kepub_markup(),
-                            )
-                        cover_item = book.current_cover()
-                        cover_data = book.cover_data()
-                        try:
-                            info = image_info(cover_data) if cover_data else None
-                        except EpubError:
-                            info = None
-                        result = {
-                            "metadata": book.metadata_dict(),
-                            "cover": book.preview() if info else None,
-                            "cover_info": info,
-                            "cover_sha256": hashlib.sha256(cover_data).hexdigest()
-                            if cover_data and info
-                            else None,
-                            "has_cover": cover_item is not None,
-                            "can_replace_cover": cover_item is None
-                            or cover_item.getAttribute("media-type") in ("image/jpeg", "image/png"),
-                            "epub_version": book.version,
-                            "input_format": "kepub"
-                            if kepub_filename(input_name) or book.has_kepub_markup()
-                            else "epub",
-                            "kepub_markup": book.has_kepub_markup(),
-                        }
-                        if checking:
-                            result["report"] = inspect_book(book)
-                        return result
-
-                result = await run_in_threadpool(work)
-            except ValidationError as error:
-                raise EpubError(export_validation_message(error)) from None
-            except (
-                zipfile.BadZipFile,
-                zipfile.LargeZipFile,
-                DefusedXmlException,
-                ExpatError,
-                ParseError,
-                KeyError,
-                UnicodeError,
-                RuntimeError,
-                OSError,
+            metadata = await run_in_threadpool(validate_metadata) if options else None
+            if manual_cover is not None and (not options or options.cover_provider_id):
+                raise EpubError("Tek bir kapak kaynağı seçin.")
+            if manual_cover is not None:
+                await run_in_threadpool(image_info, manual_cover)
+            cover = (
+                await cover_bytes(request, options.cover_provider_id)
+                if options and options.cover_provider_id
+                else None
+            )
+            cover = manual_cover if manual_cover is not None else cover
+            if (
+                cover is not None
+                and options.expected_cover_sha256
+                and hashlib.sha256(cover).hexdigest() != options.expected_cover_sha256
             ):
-                raise EpubError("EPUB okunamadı veya desteklenmeyen bir yapı içeriyor.") from None
+                raise EpubError(
+                    "Kaynak kapağı değişmiş. Baskıyı yeniden seçip kapağı kontrol edin."
+                )
+
+            def work():
+                with EpubDocument(content) as book:
+                    if repairing:
+                        from app.epub_repair import repair_book
+
+                        return (
+                            *repair_book(book),
+                            kepub_filename(input_name) or book.has_kepub_markup(),
+                        )
+                    if options:
+                        return (
+                            book.write(metadata, cover, upgrade_epub3=options.upgrade_epub3),
+                            kepub_filename(input_name) or book.has_kepub_markup(),
+                        )
+                    cover_item = book.current_cover()
+                    cover_data = book.cover_data()
+                    try:
+                        info = image_info(cover_data) if cover_data else None
+                    except EpubError:
+                        info = None
+                    result = {
+                        "metadata": book.metadata_dict(),
+                        "cover": book.preview() if info else None,
+                        "cover_info": info,
+                        "cover_sha256": hashlib.sha256(cover_data).hexdigest()
+                        if cover_data and info
+                        else None,
+                        "has_cover": cover_item is not None,
+                        "can_replace_cover": cover_item is None
+                        or cover_item.getAttribute("media-type") in ("image/jpeg", "image/png"),
+                        "epub_version": book.version,
+                        "input_format": "kepub"
+                        if kepub_filename(input_name) or book.has_kepub_markup()
+                        else "epub",
+                        "kepub_markup": book.has_kepub_markup(),
+                    }
+                    if checking:
+                        result["report"] = inspect_book(book)
+                    return result
+
+            result = await run_in_threadpool(work)
+        except ValidationError as error:
+            raise EpubError(export_validation_message(error)) from None
+        except (
+            zipfile.BadZipFile,
+            zipfile.LargeZipFile,
+            DefusedXmlException,
+            ExpatError,
+            ParseError,
+            KeyError,
+            UnicodeError,
+            RuntimeError,
+            OSError,
+        ):
+            raise EpubError("EPUB okunamadı veya desteklenmeyen bir yapı içeriyor.") from None
         if repairing:
             payload, changed_files, edits, is_kepub = result
             name = book_filename(input_name, is_kepub=is_kepub, edited=True)
@@ -478,19 +470,19 @@ def install_web(app, authorize):
             )
         return JSONResponse(result)
 
-    @app.post("/web/epub/read", dependencies=dependencies, include_in_schema=False)
+    @app.post("/web/epub/read", dependencies=editor_dependencies, include_in_schema=False)
     async def read(request: Request):
         return await process(request)
 
-    @app.post("/web/epub/check", dependencies=dependencies, include_in_schema=False)
+    @app.post("/web/epub/check", dependencies=editor_dependencies, include_in_schema=False)
     async def check(request: Request):
         return await process(request, checking=True)
 
-    @app.post("/web/epub/export", dependencies=dependencies, include_in_schema=False)
+    @app.post("/web/epub/export", dependencies=editor_dependencies, include_in_schema=False)
     async def export(request: Request):
         return await process(request, writing=True)
 
-    @app.post("/web/epub/repair", dependencies=dependencies, include_in_schema=False)
+    @app.post("/web/epub/repair", dependencies=editor_dependencies, include_in_schema=False)
     async def repair(request: Request):
         return await process(request, repairing=True)
 

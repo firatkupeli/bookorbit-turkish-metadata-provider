@@ -4,6 +4,7 @@ let rawDate='',delivery={reader:false,mail:false,mail_codes:false,mail_preview:f
 const fields = ['title','authors','translators','publisher','series_name','series_index','isbn','published_date','language','tags','description'];
 const labels = {title:'Kitap adı',authors:'Yazarlar',translators:'Çevirmenler',publisher:'Yayınevi',series_name:'Seri adı',series_index:'Seri no',isbn:'ISBN',published_date:'Yayın tarihi',language:'Dil',tags:'Etiketler / Konular',description:'Açıklama'};
 const sourceNames = {kitapyurdu:'Kitapyurdu',kitapsec:'Kitapseç',auto:'Otomatik',all:'Tüm kaynaklar'};
+const editionFields = ['isbn','publisher','published_date','translators','language','series_name','series_index'];
 let mailMode='email';
 let mailRequest=null;
 let codeJob=null,codeRequest=null,codeTimer=null,resendUntil=0;
@@ -12,7 +13,7 @@ let coverUrl=null, coverId=null, coverHash=null, coverInfo=null, coverLoading=fa
 let coverBlob=null, restoredSourceCover=false;
 let manualCover=null, manualUrl=null, manualInfo=null, manualHash=null, coverCandidate='source', coverUsed=false;
 const choices=Object.fromEntries(fields.map(id=>[id,{use:false,manual:false,offered:false}]));
-const errors={unauthorized:'Erişim anahtarı gerekli veya yanlış. Bağlantı ayarını kontrol et.',provider_busy:'Başka bir arama sürüyor. Biraz sonra tekrar dene.',editor_busy:'Başka bir kitap işleniyor. Biraz sonra tekrar dene.',provider_rate_limited:'İstek sınırına ulaşıldı. Biraz sonra tekrar dene.',source_rate_limited:'Kaynak istekleri geçici olarak sınırladı.',invalid_isbn:'ISBN kontrol basamağı geçersiz.',upload_too_large:'EPUB en fazla 25 MiB olabilir.',source_robots_disallowed:'Kaynak otomatik erişime izin vermiyor.',source_robots_unavailable:'Kaynağın erişim kuralları şu anda doğrulanamıyor.',source_access_refused:'Kaynak erişimi reddetti. Diğer kaynağı veya elle düzenlemeyi kullanabilirsin.',source_network_error:'Kaynağa bağlanılamadı.',source_timeout:'Kaynak yanıtı zaman aşımına uğradı.',search_deadline_exceeded:'Arama zaman aşımına uğradı. Biraz sonra tekrar dene.',source_search_markup_changed:'Kaynağın arama yapısı okunamadı. Diğer kaynağı deneyebilirsin.',source_book_markup_changed:'Kaynak kitap bilgisi okunamadı.',book_not_found:'Kitap kaydı bulunamadı.',query_author_or_isbn_required:'ISBN, kitap adı veya yazar gir.',same_origin_required:'Bu işlemi Künye’nin kendi sayfasından yap.'};
+const errors={unauthorized:'Erişim anahtarı gerekli veya yanlış. Bağlantı ayarını kontrol et.',provider_busy:'Başka bir arama sürüyor. Biraz sonra tekrar dene.',editor_busy:'Başka bir kitap işleniyor. Biraz sonra tekrar dene.',provider_rate_limited:'İstek sınırına ulaşıldı. Biraz sonra tekrar dene.',source_rate_limited:'Kaynak istekleri geçici olarak sınırladı.',invalid_isbn:'ISBN kontrol basamağı geçersiz.',upload_too_large:'EPUB veya KEPUB dosyası en fazla 50 MiB olabilir.',source_robots_disallowed:'Kaynak otomatik erişime izin vermiyor.',source_robots_unavailable:'Kaynağın erişim kuralları şu anda doğrulanamıyor.',source_access_refused:'Kaynak erişimi reddetti. Diğer kaynağı veya elle düzenlemeyi kullanabilirsin.',source_network_error:'Kaynağa bağlanılamadı.',source_timeout:'Kaynak yanıtı zaman aşımına uğradı.',search_deadline_exceeded:'Arama zaman aşımına uğradı. Biraz sonra tekrar dene.',source_search_markup_changed:'Kaynağın arama yapısı okunamadı. Diğer kaynağı deneyebilirsin.',source_book_markup_changed:'Kaynak kitap bilgisi okunamadı.',book_not_found:'Kitap kaydı bulunamadı.',query_author_or_isbn_required:'ISBN, kitap adı veya yazar gir.',same_origin_required:'Bu işlemi Künye’nin kendi sayfasından yap.'};
 
 Object.assign(errors,{"reader_storage_full":"Geçici dosya alanı dolu. Biraz sonra yeniden dene.","reader_expired": "Kod bulunamadı veya süresi doldu. Kobo’da yeni kod oluştur.", "reader_has_book": "Bu oturumda bir kitap zaten hazır. Kobo’da Yeni kod oluştur düğmesini kullan.", "reader_capacity": "Geçici aktarım alanı dolu. Biraz sonra yeniden dene.", "reader_disabled": "Kobo aktarımı sunucuda kapalı.", "delivery_rate_limited": "Gönderim sınırına ulaşıldı. Biraz sonra yeniden dene.", "mail_not_configured": "E-posta ayarları eksik veya gönderim kapalı.", "mail_unauthorized": "Gönderim anahtarı yanlış. Gmail şifreni bu alana yazma.", "mail_recipient_not_allowed": "Bu alıcı sunucunun izin verdiği adresler arasında değil.", "mail_busy": "Başka bir e-posta gönderiliyor. Biraz sonra yeniden dene.", "mail_auth_failed": "Gmail kimlik doğrulaması başarısız. Sunucu sahibi uygulama şifresini kontrol etmeli.", "mail_recipient_refused": "Posta sunucusu alıcıyı kabul etmedi.", "mail_delivery_unknown": "Gönderim sonucu doğrulanamadı. Tekrar göndermeden önce gelen kutunu kontrol et."});
 
@@ -205,6 +206,7 @@ function renderMatch(){
   const source=selected.providerId.split(':')[0];
   $('proposed-heading').textContent=(sourceNames[source]||'KAYNAK').toLocaleUpperCase('tr')+' · ELLE DÜZENLEYEBİLİRSİN';
   $('match-details').textContent=[selected.title,(selected.authors||[]).join(', '),selected.publisher,selected.pages?selected.pages+' sayfa':null].filter(Boolean).join(' · ');
+  if(selected.alternativeEdition)$('match-details').textContent+=' · Olası başka baskı. Kitabındaki ISBN: '+(original('isbn')||'yok')+' · Kaynak ISBN: '+(selected.isbn13||selected.isbn10||'yok')+'. ISBN ve baskıya bağlı alanlar korunur; değiştirmek için ilgili satırda Kullan seç.';
   const url=new URL(selected.url);
   $('match-link').href=url.protocol==='https:'&&['www.kitapyurdu.com','www.kitapsec.com'].includes(url.hostname)?url.href:'#';
   $('match-link').textContent=(sourceNames[source]||'Kaynak')+' ↗';
@@ -253,7 +255,10 @@ async function requestSearch(source=$('source-select').value){
   });
   const response=await api('/web/search?'+params);
   const data=await response.json();
+  const alternatives=(response.headers.get('X-Alternative-Editions')||'').split(',').filter(Boolean);
   return {...data,
+    matches:data.matches.map(book=>({...book,alternativeEdition:alternatives.includes(book.providerId)})),
+    alternatives,mode:response.headers.get('X-Search-Mode')||'text',requestedIsbn:response.headers.get('X-Requested-Isbn')||'',
     exact:(response.headers.get('X-Isbn-Matches')||'').split(',').filter(Boolean),
     trail:(response.headers.get('X-Searched-Sources')||source).split(',').map(key=>sourceNames[key]).join(' → ')
   };
@@ -274,6 +279,8 @@ function renderSearchResults(data){
     button.classList.toggle('selected',selected?.providerId===book.providerId);
     const details=[sourceNames[book.providerId.split(':')[0]],book.isbn13||book.isbn10];
     if(data.exact.includes(book.providerId))details.push('ISBN eşleşti');
+    else if(book.alternativeEdition)details.push((book.isbn13||book.isbn10?'ISBN farklı':'Kaynakta ISBN yok')+' · Olası başka baskı');
+    if(book.alternativeEdition)details.push(book.publishedDate||book.publishedYear,book.languageCode,(book.translators||[]).join(', '));
     button.append(
       node('strong',book.title),
       node('span',[(book.authors||[]).join(', '),book.publisher,book.pages&&book.pages+' sayfa'].filter(Boolean).join(' · ')),
@@ -300,14 +307,14 @@ async function search(event){
       status('Eşleşen baskı bulunamadı. Kitabını elle düzenleyebilirsin.',true);
       return;
     }
-    status(searchResults.trail+' · '+searchResults.matches.length+' baskı bulundu. Karşılaştırmak için birini seç.',false,true);
+    status(searchResults.trail+' · '+searchResults.matches.length+' baskı bulundu. '+(searchResults.alternatives?.length?'Tam ISBN yerine başlık ve yazarla olası başka baskılar bulundu; ISBN ve kapak varsayılan olarak korunur.':'Karşılaştırmak için birini seç.'),false,true);
   });
 }
 
 function applyBulk(onlyEmpty){
   if(!selected||busy)return;
-  for(const id of fields){if((choices[id].offered||choices[id].manual)&&(!onlyEmpty||!nonempty(original(id))))choices[id].use=true;}
-  invalidate();status(onlyEmpty?'Boş alanlar için kaynak önerileri seçildi.':'Kaynakta bulunan alanlar seçildi. Kapak tercihini Koru/Kullan ile belirleyebilirsin.');
+  for(const id of fields){if(selected.alternativeEdition&&editionFields.includes(id)&&!choices[id].manual)continue;if((choices[id].offered||choices[id].manual)&&(!onlyEmpty||!nonempty(original(id))))choices[id].use=true;}
+  invalidate();status(selected.alternativeEdition?'Kaynak önerileri seçildi. ISBN ve baskıya bağlı alanlar korunuyor; değiştirmek istediğin satırda Kullan seç.':onlyEmpty?'Boş alanlar için kaynak önerileri seçildi.':'Kaynakta bulunan alanlar seçildi. Kapak tercihini Koru/Kullan ile belirleyebilirsin.');
 }
 async function loadManualCover(candidate){
   if(!candidate||busy)return;if(!file){status('Önce bir EPUB veya KEPUB seç.',true);return;}

@@ -19,7 +19,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validat
 
 from app.text import normalize_isbn
 
-MAX_UPLOAD = 25 * 1024 * 1024
+MAX_BOOK_MIB = 50
+MAX_UPLOAD = MAX_BOOK_MIB * 1024 * 1024
 MAX_EXPANDED = 128 * 1024 * 1024
 MAX_XML = 2 * 1024 * 1024
 MAX_COVER = 5 * 1024 * 1024
@@ -222,7 +223,7 @@ class EpubDocument:
 
     def _open(self, payload):
         if len(payload) > MAX_UPLOAD:
-            raise EpubError("EPUB en fazla 25 MiB olabilir.")
+            raise EpubError(f"EPUB en fazla {MAX_BOOK_MIB} MiB olabilir.")
         self.source_digest = hashlib.sha256(payload).hexdigest()
         self.archive = zipfile.ZipFile(io.BytesIO(payload))
         infos = self.archive.infolist()
@@ -682,7 +683,9 @@ class EpubDocument:
                 archive.writestr(name, data, compress_type=zipfile.ZIP_DEFLATED)
         result = output.getvalue()
         if len(result) > MAX_UPLOAD:
-            raise EpubError("Yeni EPUB 25 MiB sınırını aşıyor; mevcut kapağı korumayı deneyin.")
+            raise EpubError(
+                f"Yeni EPUB {MAX_BOOK_MIB} MiB sınırını aşıyor; mevcut kapağı korumayı deneyin."
+            )
         # Reopen and validate the result before offering a download.
         with EpubDocument(result) as check:
             expected_primary = text(self.primary) if self.primary is not None else None

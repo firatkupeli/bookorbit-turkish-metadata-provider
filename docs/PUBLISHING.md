@@ -1,6 +1,6 @@
-# 0.11.2 yayın hazırlığı
+# Künye yayın rehberi
 
-NAS testleri ve onarım kullanıcı tarafından başarılı bildirildi. Uygulama kodu kabul edilen NAS paketiyle aynıdır. Güncel main iş akışı sürümleri korunur; test.yml yeni betiklerin sözdizimi kontrollerini ekler. Son yükleme commit'inin Tests sonucu geçince v0.11.2 etiketi ve Pre-release hazırlanır. Publish container ve oturumsuz GHCR çekimi ayrıca doğrulanır.
+Önce kullanıcı önizleme ve NAS testini tamamlar. Ardından temiz yayın paketi ve son commit için Tests doğrulanır; etiket/imaj yayını ayrı adımdır. Mevcut NAS ağ/IP/SMTP ve sağlayıcı adresi korunmalıdır.
 
 ## Kaynak paketi oluşturma
 

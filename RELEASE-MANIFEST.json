@@ -1,6 +1,6 @@
 {
   "project": "bookorbit-turkish-metadata-provider",
-  "version": "0.11.2",
+  "version": "0.12.1",
   "files": [
     {
       "path": ".dockerignore",
@@ -9,12 +9,12 @@
     },
     {
       "path": ".env.example",
-      "sha256": "8c1fa49d9018d85bb3aa2bfaf2dcee058fe306d70803838c73f57ca861680a39",
+      "sha256": "ef74d7a3c30a37bbe66bc931bd020edfcc1524c21d27e2e1df2dcaebfc2af8de",
       "bytes": 1192
     },
     {
       "path": ".env.synology.example",
-      "sha256": "284e37b964e1f4fa5551f5ad8b3d6569bbfbe5d084fa19052a0e68cfcc1d0b5e",
+      "sha256": "804a56a5a1d300826f471cfc4fec092aaa3a43c238ed84dfeb787d4d68ed542c",
       "bytes": 1166
     },
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "5c0b7c3d5ab7e09670871d6d0e5aa8da2348d24981256fdd9ada257891f52797",
-      "bytes": 15738
+      "sha256": "3d613b0b2af265a14c0b756e1f1606554e72a746346daa6db9649f1f7b74538f",
+      "bytes": 16920
     },
     {
       "path": "CONTRIBUTING.md",
@@ -64,13 +64,13 @@
     },
     {
       "path": "README.en.md",
-      "sha256": "aaca34d3f4d2f52dbb66a371a77444fd0010375df45d45319ced2a1282402fa0",
-      "bytes": 11537
+      "sha256": "a4b03b29a26d81fe6da7e376845110f4f36d1d36e9b3c2644dc609105248aae6",
+      "bytes": 11570
     },
     {
       "path": "README.md",
-      "sha256": "1707735aa8c49ad95b0cc3ceae33342dd1c671cbdfa04dd5cf99acf42f4870a7",
-      "bytes": 12684
+      "sha256": "e1a0a493792048b0982ec4d99773e563a93f4a06db10ccd979fcb4d2aae31fc3",
+      "bytes": 12700
     },
     {
       "path": "SECURITY.md",
@@ -84,7 +84,7 @@
     },
     {
       "path": "app/__init__.py",
-      "sha256": "6e630d59de97e9fc792497770aacee907f407b3e3128266e24d726314d696c47",
+      "sha256": "3c0b8123c23a17d62effce978c8db26969fc42609df59bcaeed9192d6bc483e4",
       "bytes": 23
     },
     {
@@ -109,13 +109,13 @@
     },
     {
       "path": "app/delivery.py",
-      "sha256": "4eaf96ebee2038eaf144f413850b6785304b82996753b91fa361d723a40fd324",
-      "bytes": 23593
+      "sha256": "d3dda16985612f41d0d09a87555c91e5def0150e6d0530944c32e4bb212f0f0e",
+      "bytes": 23650
     },
     {
       "path": "app/epub.py",
-      "sha256": "d824bc07b9178fcf5142b3c726b3149e5f81de5730644c3a7aff11b5bc7d609a",
-      "bytes": 29806
+      "sha256": "fd3947f7326168bb57bc598012183857f5274d077f685f75828dea81edb119a8",
+      "bytes": 29890
     },
     {
       "path": "app/epub_check.py",
@@ -124,8 +124,8 @@
     },
     {
       "path": "app/epub_repair.py",
-      "sha256": "252282b953b5f2128ac869825aa7b585be9220125347004cee2e4a919fb0c114",
-      "bytes": 5811
+      "sha256": "a669bc9ed42d66a5a74d77de5992534d6ad1c463b336fbddcbcae009bce45692",
+      "bytes": 5838
     },
     {
       "path": "app/epub_series.py",
@@ -174,8 +174,8 @@
     },
     {
       "path": "app/service.py",
-      "sha256": "2b9ea98010d5fcc96c6d6ff6795ef1d7de88b305dff1d325d594f0ca0f9a669d",
-      "bytes": 4437
+      "sha256": "5e7ca7b8aad016b3850da0694cb8d508992fd88468fdad7c38f0a830fc8ce25f",
+      "bytes": 4546
     },
     {
       "path": "app/sources/__init__.py",
@@ -204,8 +204,8 @@
     },
     {
       "path": "app/static/app.js",
-      "sha256": "8b0b467ca70ec6144c9ac3c0503d132c4ba4dc4acb461b73ffa06b7fd862a285",
-      "bytes": 43827
+      "sha256": "125c78f295140e8ee881256599cc2bd129ebe2b715f10a3c5c3aa3732dc93c72",
+      "bytes": 45264
     },
     {
       "path": "app/static/appearance.js",
@@ -219,18 +219,18 @@
     },
     {
       "path": "app/static/index.html",
-      "sha256": "fba36dbc8de668e51c0426549de525d2d9bf0c7de42162571f9f5a837b3813d3",
-      "bytes": 21078
+      "sha256": "11a993957a3de391341147d54ad6bdba516ac30485fb4a0d5ccc0ba18e525ec2",
+      "bytes": 21575
     },
     {
       "path": "app/static/kepub.js",
-      "sha256": "8da8a3c73499e4ba0e5b2eccf3518a182b4cb52dc4c547727ae62a8fdbd099bf",
+      "sha256": "1ec6b24ab080d67cbcbef3a708bbf2063d683350746ce153e4ab1c80c2cf9db3",
       "bytes": 1593
     },
     {
       "path": "app/static/queue.js",
-      "sha256": "5efdd59608d5709a4d01eceefad1f6bec4126478a0221d7944148fc18eb6f8ef",
-      "bytes": 25971
+      "sha256": "031d3c8bb6b00e1abdd7503f3ae65ca56498f08b52a5ac477e320c3ca31f3a9d",
+      "bytes": 27103
     },
     {
       "path": "app/static/receive.css",
@@ -254,8 +254,8 @@
     },
     {
       "path": "app/static/style.css",
-      "sha256": "10178616cf3e56de71b782dbed733800a8f6990b3d32f2328f85077dce87c88f",
-      "bytes": 39118
+      "sha256": "fdf66b02e065a5da42c208a8b0749ca8b58a939490b0da4b79d3ee13d47d94ae",
+      "bytes": 39887
     },
     {
       "path": "app/static/vendor/kepubify/LICENSE",
@@ -294,13 +294,13 @@
     },
     {
       "path": "app/static/work-store.js",
-      "sha256": "c5e14e886ab4e53a10d2e4b9c7839594fca1cded91887bbaa0f18debe4ebaebd",
-      "bytes": 7890
+      "sha256": "85f46cb2194e1612356769a7a2f9e1313dabb662177b5ff8adde5184f2297683",
+      "bytes": 8116
     },
     {
       "path": "app/static/work.js",
-      "sha256": "faec2c093c8c8fc211403ce97d0861e26f618ac8e6419d5d571f15d9b3410fd4",
-      "bytes": 7153
+      "sha256": "1a724e218c6244fd57d48fcd7b7192e5c779458cfe721647e9b9d4273443b8d9",
+      "bytes": 7264
     },
     {
       "path": "app/static/zip.js",
@@ -314,22 +314,27 @@
     },
     {
       "path": "app/web.py",
-      "sha256": "15c160b82ee80541f14b6586c06949681962486efd1a5444f172b81c05630720",
-      "bytes": 21086
+      "sha256": "47e4416ff6b85545d859e1a162d7ce51634efaeffee4e00b117c6f0414813d2e",
+      "bytes": 20263
+    },
+    {
+      "path": "app/web_search.py",
+      "sha256": "2d417c93830871749dc7b1f7969ee1d8630da53d9970a713a01a0649a8221dcd",
+      "bytes": 5515
     },
     {
       "path": "compose.quickstart.yaml",
-      "sha256": "e5a79bb1d161be11aebcad5ef24a03ec22d9cebd46326cdc4275c83c2aadd99d",
+      "sha256": "8f80f02bc7fd9203fd1c840503be64c87f11e1de8a7ec28e31fcb3d1164037f3",
       "bytes": 1575
     },
     {
       "path": "compose.synology.yaml",
-      "sha256": "3d6968d23ea19b492a9f1750f165af132d46da73e15b7308c1343cacf3f9a996",
+      "sha256": "4ef8ac73db8b9359844f12cc9fc5a311f6fb3460e711f9fb0ec905152e9a8f8a",
       "bytes": 1845
     },
     {
       "path": "compose.yaml",
-      "sha256": "acda8582f55fe019bdb2d8d196a335f8d6c24a7ca13dfd305f9c24c0ccf10241",
+      "sha256": "f93f6de1fab5b8bcb6a2c1e2e473cab7d8b42505d0aa01fc6b18d11cbcc10dd6",
       "bytes": 1698
     },
     {
@@ -369,8 +374,8 @@
     },
     {
       "path": "docs/NEXT-RELEASE.md",
-      "sha256": "fa3cf020b99974129a14be0d9f64cc7645afd817c70d2b19314c0bf7cdbdf8d9",
-      "bytes": 601
+      "sha256": "fd58eeda6f1cdc6f508062d0b53deeae1d1fa4fd2d2e3566cfb6bc4b82b1d950",
+      "bytes": 333
     },
     {
       "path": "docs/PREVIEW-0.6.0.md",
@@ -379,8 +384,8 @@
     },
     {
       "path": "docs/PUBLISHING.md",
-      "sha256": "ec93cf3fae1461265b6e239462085ea3aeecb0b02f101c7c759d601c9f4370e7",
-      "bytes": 3288
+      "sha256": "f6661e6b063711dca741d4d374fa60c96496f104cb566bba81fbf2a0805eeead",
+      "bytes": 3119
     },
     {
       "path": "docs/RELEASE-CHECKS.md",
@@ -406,6 +411,16 @@
       "path": "docs/RELEASE-NOTES-0.11.2.md",
       "sha256": "06ec046c644ed49f84d015b784ff014d650741d6cfc44a65b20d658f5cd358f3",
       "bytes": 2496
+    },
+    {
+      "path": "docs/RELEASE-NOTES-0.12.0.md",
+      "sha256": "7c9b2e175c221105f7053c1fb39b4dcdf6396feeab53bf587ec62d2dacd1ffc2",
+      "bytes": 1389
+    },
+    {
+      "path": "docs/RELEASE-NOTES-0.12.1.md",
+      "sha256": "ce63788951090656cc49c9396087be174f6836ff62e16a3e216a1131e16f39cf",
+      "bytes": 1021
     },
     {
       "path": "docs/RELEASE-NOTES-0.4.0.md",
@@ -484,8 +499,8 @@
     },
     {
       "path": "docs/WEB_EDITOR.md",
-      "sha256": "04700a286bcca7809704aae840cd1908239e3a21a9b9cdc783606be58b877bfd",
-      "bytes": 6495
+      "sha256": "3d317c15979fcbd9fabfa0ec740676a9dea7a36ca3f17a1fc10ca6a2b5cf2e8e",
+      "bytes": 6575
     },
     {
       "path": "docs/WORKFLOW-0.11.0.md",
@@ -496,6 +511,11 @@
       "path": "docs/WORKFLOW-0.11.1.md",
       "sha256": "7507d7aaf8c3d5641448f0396a6c2a7dfca958420d2cac2f60561a8573c554af",
       "bytes": 3822
+    },
+    {
+      "path": "docs/WORKFLOW-0.12.0.md",
+      "sha256": "282d78396da77e9b127f36720be763bd2772d9addcbdb55b26ab9ed6530b59cf",
+      "bytes": 4131
     },
     {
       "path": "docs/conformance-0.1.1.txt",
@@ -576,6 +596,11 @@
       "path": "docs/preview-verification-0.11.2.json",
       "sha256": "40688200ff574e99bc0c5ef9129071ce8c58d0959495083e714e6fe8f99e91c3",
       "bytes": 1663
+    },
+    {
+      "path": "docs/preview-verification-0.12.0.json",
+      "sha256": "048188ee2861e7d5193b1d908e48bfd215159ae15185a4f64a15af600a44cdc1",
+      "bytes": 1110
     },
     {
       "path": "docs/preview-verification-0.4.0.json",
@@ -669,7 +694,7 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "be52392369551ab36c3cb30242243bf3e839db653e0b199ef69511a436a4817f",
+      "sha256": "0e4e4ff49cb5b7f66b7e45fae4b0477d7f89410666851bad7a581b3e185136c9",
       "bytes": 814
     },
     {
@@ -739,13 +764,18 @@
     },
     {
       "path": "tests/preview_delivery_app.py",
-      "sha256": "e820a371b47d64cda823eb8a23a184cf9dbd122a90905c0200ad211bf9489aa2",
-      "bytes": 5074
+      "sha256": "e42332c6d7dc34900c8d719f22deb048ce18eef8db6975b1078285beffd608f6",
+      "bytes": 5290
     },
     {
       "path": "tests/preview_demo.js",
-      "sha256": "0dd17231e9b7f755415aad0a778f5c9cdb527719122e2132bf424ce37c22fa39",
-      "bytes": 2873
+      "sha256": "4d8b3c590adf6759d13f8379e86535cd36647da32453a52046744227cb3be1c5",
+      "bytes": 3153
+    },
+    {
+      "path": "tests/test_alternative_editions.py",
+      "sha256": "3b91458d9d3681f24dad47acd9aa6faa524a77ba6a85f7ff58606a7d57bdfd8a",
+      "bytes": 6068
     },
     {
       "path": "tests/test_auto_search.py",
@@ -754,8 +784,8 @@
     },
     {
       "path": "tests/test_batch_editor.py",
-      "sha256": "8961357993b2e492ca43b70bcd08a8bde7f28f43ef2c9afe3900df4072138e39",
-      "bytes": 3162
+      "sha256": "c27dafc3313bc56862a459ab944f2fa6b848bb2130963b878165430998302ae0",
+      "bytes": 3461
     },
     {
       "path": "tests/test_binkitap.py",
@@ -899,8 +929,8 @@
     },
     {
       "path": "tools/test_batch_editor.mjs",
-      "sha256": "bd1c6956a23916004d21c5e8fc75f8cb8bb6abaa3c7f061f6e6056ebfcab760b",
-      "bytes": 20119
+      "sha256": "8d76faebef2b8b94ff14d5ec45022bc269aa41074b29f8b06560edc056bc9ef9",
+      "bytes": 25596
     },
     {
       "path": "tools/test_editor_dates.mjs",
@@ -914,7 +944,7 @@
     },
     {
       "path": "uv.lock",
-      "sha256": "cd71d73c430673d54761681b66ca6bc943a198770e3c56d011fa7166e54add02",
+      "sha256": "473f57ad93aad366e9da42c6352cfc014a47a41da5d35bc23d197a4e210d73da",
       "bytes": 104029
     }
   ]

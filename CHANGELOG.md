@@ -1,5 +1,20 @@
 # Sürüm notları
 
+## 0.12.1 — NAS-tested release candidate
+
+- Accept EPUB and KEPUB files up to 50 MiB for editing, saved work and Kobo delivery.
+- Parse one bounded upload at a time without buffering the complete multipart body.
+- Keep the 17 MiB email attachment limit and existing archive safety limits.
+- Includes the batch KEPUB ZIP and alternative-edition suggestions from the 0.12.0 preview.
+- The NAS operator confirmed that the previously oversized EPUB now uploads.
+
+## 0.12.0 — local preview
+
+- Shared batch output mode: preserve per-book settings, retain original formats or produce a KEPUB ZIP. Per-book edits, covers, repaired copies and format preferences remain intact.
+- Shared output preference survives optional save/resume. Invalid converted outputs are reported and excluded from the ZIP.
+- Web searches can suggest another edition by title/author after an ISBN miss, with explicit mismatch labels and protected original edition fields. Public BookOrbit ISBN searches stay strict.
+- 401 local tests and fixture-backed browser checks passed. Downloaded KEPUB structure, original covers and alternative-edition ISBN preservation were checked. NAS and publication are pending.
+
 ## 0.11.2 — NAS-tested release candidate
 
 - Opt-in lexical XHTML repair with strict validation and unchanged non-chapter archive members; unknown or ambiguous content is left intact and reported.

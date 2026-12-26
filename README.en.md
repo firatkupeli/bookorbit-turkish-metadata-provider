@@ -5,28 +5,28 @@
 Upload a book, find its edition, choose **Keep / Use** for each field, then
 download an edited EPUB or Kobo KEPUB. Also works as a BookOrbit metadata provider.
 
-**0.11.2.** Optional save/resume, subject tags, empty-only batch updates, compact comparison and reversible XHTML repair. [Release notes (Turkish)](docs/RELEASE-NOTES-0.11.2.md).
+**0.12.1 preview.** Up to 50 MiB per EPUB/KEPUB, shared batch KEPUB ZIP output and web-only alternative-edition suggestions after an ISBN miss. [Workflow and limits (Turkish)](docs/WORKFLOW-0.12.0.md).
 
 ## Run the published image
 
 With Docker installed, run this command:
 
 ```sh
-docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.11.2
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.12.1
 ```
 
-**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.11.2 image is available after the v0.11.2 Publish container workflow succeeds. Before publication, build from source below.
+**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.12.1 image is available after the v0.12.1 Publish container workflow succeeds. Before publication, build from source below.
 
-[0.11.2 release notes](docs/RELEASE-NOTES-0.11.2.md)
+[0.12.1 release notes (Turkish)](docs/RELEASE-NOTES-0.12.1.md)
 
 **Automatic search.** Künye searches Kitapyurdu first, then tries Kitapseç if the first source fails or finds no matches. Each result shows its source and flags an exact ISBN match. If neither source returns a book, continue editing manually. Exports retain the uploaded name with a `-kunye` suffix, for example `My Book-kunye.kepub.epub`.
 
 ### Docker Compose
 
-After the 0.11.2 tag and image are published, download just the Compose file and start it:
+After the 0.12.1 tag and image are published, download just the Compose file and start it:
 
 ```sh
-curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/compose.quickstart.yaml
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.12.1/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
@@ -37,11 +37,11 @@ Open [localhost:8080](http://localhost:8080). Choose one installation method. Th
 For development or testing before image publication, open a terminal in the source directory containing the Dockerfile:
 
 ```sh
-docker build -t kunye:0.11.2-local .
-docker run -d --name kunye-local -p 127.0.0.1:18093:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.11.2-local
+docker build -t kunye:0.12.1-local .
+docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.12.1-local
 ```
 
-[Open the local build](http://localhost:18093). Append `/healthz` to check the service.
+[Open the local build](http://localhost:18095). Append `/healthz` to check the service.
 
 ## Books, Edit and Send
 
@@ -81,8 +81,8 @@ For a new installation sharing BookOrbit’s Docker network:
 1. After publication, download the configuration into an empty directory.
 
    ```sh
-   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/compose.yaml
-   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.11.2/.env.example
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.12.1/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.12.1/.env.example
    ```
 
 2. Set `BOOKORBIT_NETWORK=YOUR_EXISTING_DOCKER_NETWORK`.

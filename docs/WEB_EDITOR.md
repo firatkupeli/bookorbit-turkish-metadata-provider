@@ -49,7 +49,9 @@ Ana başlık düzenlenirken alt başlıklar ve diğer başlıklar korunur.
 
 ## Sınırlar
 
-- Tek EPUB: 25 MiB; açılmış arşiv: 128 MiB; en fazla 4.000 arşiv girdisi.
+- Tek EPUB/KEPUB: 50 MiB. Açılmış arşiv: 128 MiB ve en fazla 4.000 girdi.
+- Kobo aktarımında bekleyen kitapların toplamı 50 MiB olabilir. E-posta ve
+  Kindle için dosya eki sınırı 17 MiB.
 - XML: 2 MiB, en fazla 64 derinlik ve 20.000 düğüm. DTD ve entity reddedilir.
 - JPEG/PNG kapak: 5 MiB. SVG veya farklı kapak türleri korunur; otomatik
   değiştirilmez. Font gizleme kimliği ve paket ana kimliği değiştirilmez.
@@ -73,15 +75,15 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8080 --workers 1 --no-access-
 ```
 
 Tarayıcıda `http://127.0.0.1:8080` adresini açın.
-Docker kaynak derlemesinde `PROVIDER_IMAGE` boş bırakılır. Compose örnekleri,
-multipart geçici dosyaları için `/tmp` alanını 64 MiB olarak ayırır.
-256 MiB konteyner bellek sınırı korunur. Gerçek 0.2.0 Docker/NAS denemesi,
-yayın iş akışındaki derlemeden sonra yapılmalıdır.
+Docker kaynak derlemesinde `PROVIDER_IMAGE` boş bırakılır. Compose örnekleri
+Kobo aktarımı için `/tmp` alanını 64 MiB olarak ayırır ve konteyner belleğini
+256 MiB ile sınırlar.
 
-Ters proxy kullanılıyorsa gövde sınırını en az 26 MiB yapın; Nginx için örnek:
+Ters proxy kullanılıyorsa kitap, kapak ve düzenleme verisinin aynı isteğe
+sığması için gövde sınırını en az 56 MiB yapın. Nginx örneği:
 
 ```nginx
-client_max_body_size 26M;
+client_max_body_size 56M;
 ```
 
 ## Doğrulama
@@ -105,7 +107,7 @@ Kobo span eklenmesi, metin ve ana kimlik korunması kontrol edildi. Tarayıcıda
 KEPUB indirildi; aynı dosya yeniden yüklenip metadata değiştirildi ve bölüm
 dosyaları/Kobo span kimlikleri byte düzeyinde karşılaştırıldı. Fiziksel Kobo
 cihazında okuma testi yapılmadı. Dönüşüm bir worker içinde en fazla 120 saniye
-çalışır; çıktı 25 MiB'ı aşarsa veya kaynak kayıpsız dönüştürülemiyorsa hata gösterilir.
+çalışır; çıktı 50 MiB'ı aşarsa veya kaynak kayıpsız dönüştürülemiyorsa hata gösterilir.
 
 Docker imajına ek dönüştürücü program veya Go çalışma ortamı kurulmaz.
 Vendored dosyalar, npm SHA-512 arşiv özeti ve dosya SHA-256 kayıtlarıyla doğrulandı.
