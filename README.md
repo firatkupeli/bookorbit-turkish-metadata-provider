@@ -7,6 +7,10 @@ EPUB veya Kobo KEPUB dosyanı indir. BookOrbit ile de çalışan bağımsız bir
 
 **0.12.1 önizleme.** Dosya başına 50 MiB EPUB/KEPUB yükleme, toplu KEPUB ZIP indirme ve tam ISBN bulunamadığında başlık/yazarla alternatif baskı önerileri. [Akış ve sınırlar](docs/WORKFLOW-0.12.0.md).
 
+## Kurulum yapmadan dene
+
+**[Künye web demosunu aç](https://kunye.2zo.net).** EPUB veya KEPUB yükleyerek metaveri düzenlemeyi ve düzenlenmiş dosyayı indirmeyi deneyebilirsin.
+
 ## Hazır imajla kurulum
 
 Docker kurulu bilgisayarında terminali aç ve şu tek komutu çalıştır:
