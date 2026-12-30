@@ -1,4 +1,4 @@
-"""Opt-in, lexical XHTML repairs. Never recover, discard or invent chapter content."""
+"""Opt-in repairs to XHTML syntax and internal link targets."""
 
 import copy
 import io
@@ -6,10 +6,12 @@ import re
 import shutil
 import zipfile
 from html.entities import html5
+from urllib.parse import quote, urlsplit
+from xml.parsers.expat import XML_PARAM_ENTITY_PARSING_NEVER, ExpatError, ParserCreate
 
 from app.epub import MAX_BOOK_MIB, MAX_EXPANDED, MAX_UPLOAD, MAX_XML, OPF, EpubError, children
-from app.epub_check import PARSE_ERRORS
-from app.epub_structure import XHTML, item_path, nodes, xml_document
+from app.epub_check import PARSE_ERRORS, XML
+from app.epub_structure import XHTML, href_path, item_path, nodes, relative_href, xml_document
 
 TOKEN = re.compile(
     r"<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|"
@@ -36,6 +38,8 @@ VOID = {
     "wbr",
 }
 XML_ENTITIES = {"amp", "lt", "gt", "apos", "quot"}
+START_TAG = re.compile(rb"<[^\s/>]+")
+ATTRIBUTE = re.compile(rb"""\s+([^\s=/>]+)\s*=\s*(["'])(.*?)\2""", re.S)
 
 
 def repair_xhtml(book, raw):
@@ -104,6 +108,118 @@ def repair_xhtml(book, raw):
     return candidate, changes
 
 
+def replace_link_values(raw, redirects):
+    """Use XML element offsets to change only the relevant href value bytes."""
+    parser = ParserCreate(namespace_separator=" ")
+    # These documents were checked by xml_document before reaching this pass.
+    parser.SetParamEntityParsing(XML_PARAM_ENTITY_PARSING_NEVER)
+    spans = []
+
+    def start_element(name, attributes):
+        replacement = redirects.get(attributes.get("href")) if name == f"{XHTML} a" else None
+        if replacement is None:
+            return
+        tag = START_TAG.match(raw, parser.CurrentByteIndex)
+        if not tag:
+            return
+        position = tag.end()
+        while match := ATTRIBUTE.match(raw, position):
+            if match[1] == b"href":
+                start, end = match.span(3)
+                spans.append((start, end, replacement.encode("ascii")))
+                break
+            position = match.end()
+
+    parser.StartElementHandler = start_element
+    try:
+        parser.Parse(raw, True)
+    except ExpatError:
+        return raw, 0
+    pieces = []
+    position = 0
+    for start, end, value in spans:
+        pieces.extend((raw[position:start], value))
+        position = end
+    pieces.append(raw[position:])
+    return b"".join(pieces), len(spans)
+
+
+def repair_link_targets(book, replacements):
+    if any(node.hasAttributeNS(XML, "base") for node in nodes(book.document)):
+        return 0
+    # A partial scan cannot establish that a destination is unique.
+    pages, destinations, links = {}, {}, {}
+    byte_budget, node_budget = 16 * 1024 * 1024, 250000
+    for item in children(book.manifest, OPF, "item"):
+        if item.getAttribute("media-type") not in ("application/xhtml+xml", "text/html"):
+            continue
+        document = None
+        try:
+            path = item_path(book, item)
+            if path in pages:
+                continue
+            raw = replacements[path] if path in replacements else book.read(path, MAX_XML)
+            byte_budget -= len(raw)
+            if byte_budget < 0:
+                return 0
+            document = xml_document(book, raw)
+            if document.documentElement.namespaceURI != XHTML:
+                return 0
+            elements = nodes(document)
+            node_budget -= len(elements)
+            if node_budget < 0:
+                return 0
+            anchors = pages[path] = set()
+            hrefs = set()
+            custom_base = False
+            for element in elements:
+                identifiers = {element.getAttribute("id"), element.getAttributeNS(XML, "id")}
+                if element.namespaceURI == XHTML and element.localName == "a":
+                    identifiers.add(element.getAttribute("name"))
+                    if href := element.getAttribute("href"):
+                        hrefs.add(href)
+                for identifier in identifiers - {""}:
+                    destinations[identifier] = None if identifier in destinations else path
+                    anchors.add(identifier)
+                custom_base |= element.hasAttributeNS(XML, "base") or (
+                    element.namespaceURI == XHTML
+                    and element.localName == "base"
+                    and element.hasAttribute("href")
+                )
+            if hrefs and not custom_base:
+                links[path] = hrefs
+        except PARSE_ERRORS:
+            return 0
+        finally:
+            if document is not None:
+                document.unlink()
+
+    edits = 0
+    for path, hrefs in links.items():
+        if path not in replacements and len(replacements) >= 100:
+            continue
+        redirects = {}
+        for href in hrefs:
+            try:
+                target = href_path(path, href) if not urlsplit(href).query else None
+            except PARSE_ERRORS:
+                continue
+            if not target:
+                continue
+            old_path, fragment = target
+            destination = destinations.get(fragment)
+            if destination and old_path in pages and fragment not in pages[old_path]:
+                prefix = "" if destination == path else relative_href(path, destination)
+                redirects[href] = prefix + "#" + quote(fragment, safe="")
+        if redirects:
+            raw = replacements[path] if path in replacements else book.read(path, MAX_XML)
+            updated, count = replace_link_values(raw, redirects)
+            if count and len(updated) <= MAX_XML:
+                replacements[path] = updated
+                edits += count
+    return edits
+
+
 def repair_book(book):
     replacements, scanned, edits = {}, set(), 0
     budget = 16 * 1024 * 1024
@@ -137,11 +253,11 @@ def repair_book(book):
         finally:
             if document is not None:
                 document.unlink()
+    edits += repair_link_targets(book, replacements)
     if not replacements:
         raise EpubError(
-            "Desteklenen basit XML düzeltmesi bulunamadı. "
-            "Bölüm silinmedi veya tahmin edilerek yeniden yazılmadı; "
-            "kitabı atlayıp devam edebilirsin."
+            "Desteklenen basit XML düzeltmesi veya tek hedefi doğrulanabilen "
+            "kopuk bağlantı bulunamadı."
         )
     expanded = sum(
         len(replacements.get(info.filename, b""))

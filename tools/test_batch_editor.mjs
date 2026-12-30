@@ -384,6 +384,8 @@ context.repairedWork=structuredClone(packWork(run('workModel()')));
 run('hydrateWork(repairedWork)');
 assert.equal(await run('workingFile().text()'),'repaired-broken','Resume must retain the repaired working copy');
 await run('readyAndNext()');
+assert.equal(run('activeEntry.id'),'healthy');
+run("activateBook(books.find(book=>book.id==='broken'))");
 assert.equal(run('activeEntry.stage'),'ready');
 run('undoRepair()');
 assert.equal(await run('workingFile().text()'),'original-broken');
@@ -392,6 +394,102 @@ await run('readyAndNext()');
 assert.equal(run('activeEntry.stage'),'error');
 assert.equal(run('books.filter(book=>book.stage==="ready").length'),2);
 console.log('Faulty-book blocking, skip-and-continue, working-copy repair/undo, resume and metadata retention passed.');
+
+run(`
+activeEntry=null;file=current=prepared=null;books.splice(0);
+const earlier=entry('önceki'), toApply=entry('düzenlenen'), skippedNext=entry('atlanan');
+const unreadableNext=entry('açılamayan'), alreadyReady=entry('hazır sıradaki');
+earlier.stage=alreadyReady.stage='ready';
+skippedNext.skipped=true;
+unreadableNext.current=null;
+books.push(earlier,toApply,skippedNext,unreadableNext,alreadyReady);
+activateBook(toApply);selectEditorView('edit');
+$('title').value='Kaydedilen yeni başlık';choices.title.use=true;choices.title.manual=true;
+api=async(path,options)=>{
+  if(path==='/web/epub/export')return new Response(options.body.get('file'));
+  if(path==='/web/epub/check')return new Response(JSON.stringify({report:report()}));
+  throw new Error('Unexpected preparation request '+path);
+};
+`);
+await run('readyAndNext()');
+assert.equal(run('activeEntry.id'),'hazır sıradaki','Apply and next must open a book that is already ready');
+assert.equal(run('editorView'),'edit');
+assert.equal(run('toApply.stage'),'ready');
+assert.equal(run('toApply.editor.fields.title.value'),'Kaydedilen yeni başlık');
+assert.ok(run('toApply.editor.prepared.blob'));
+assert.match(run("$('status').textContent"),/hazır sıradaki.*düzenlemeye açıldı/);
+run("earlier.stage='review'");
+await run('readyAndNext()');
+assert.equal(run('activeEntry.id'),'hazır sıradaki','Finishing the list must not wrap to an earlier book');
+assert.equal(run('editorView'),'books');
+assert.match(run("$('status').textContent"),/Listenin sonuna geldin/);
+console.log('Apply and next preserves the prepared book, opens the next ready book, and returns to the list at the end.');
+
+run(`
+activeEntry=null;books.splice(0);file=current=prepared=null;
+const brokenLinks=entry('kopuk-baglantilar'), mixedErrors=entry('karma-hatalar'), healthyLinks=entry('saglam');
+books.push(brokenLinks,mixedErrors,healthyLinks);activateBook(brokenLinks);
+$('queue-search').value='';$('queue-filter').value='all';$('batch-output-format').value='original';
+$('publisher').value='Elle düzenlenen yayınevi';
+choices.publisher.use=true;choices.publisher.manual=true;
+api=async(path,options)=>{
+  if(path==='/web/epub/export'){
+    const upload=options.body.get('file');
+    const metadata=JSON.parse(options.body.get('options')).metadata;
+    return new Response(JSON.stringify({input:await upload.text(),metadata}),{
+      headers:{'Content-Disposition':"attachment; filename*=UTF-8''"+upload.name.replace('.epub','-kunye.epub')}
+    });
+  }
+  if(path==='/web/epub/check'){
+    const {input}=JSON.parse(await options.body.get('file').text());
+    const result=report();
+    if(input!=='original-saglam'){
+      result.issues=Array.from({length:4},(_,index)=>({
+        severity:'error',code:'broken_anchor',message:'Eksik hedef #'+(index+1)
+      }));
+      if(input==='original-karma-hatalar'){
+        result.issues.push({severity:'error',code:'missing_resource',message:'Eksik bölüm'});
+      }
+      result.errors=result.issues.length;
+    }
+    return new Response(JSON.stringify({report:result}));
+  }
+  throw new Error('Unexpected book request '+path);
+};
+requestSearch=async()=>{
+  const match={providerId:'kitapyurdu:1',title:original('title'),publisher:'Kaynak yayınevi',
+    url:'https://www.kitapyurdu.com/kitap/ornek/1.html'};
+  return {matches:[match],exact:[match.providerId]};
+};
+let brokenLinkZip;
+downloadBlob=blob=>{brokenLinkZip=blob;};
+`);
+await run('readyAndNext()');
+assert.equal(run('activeEntry.id'),'karma-hatalar');
+assert.equal(run('brokenLinks.stage'),'ready');
+assert.match(run('brokenLinks.message'),/4 kopuk bölüm bağlantısı/);
+assert.equal(run('brokenLinks.editor.prepared.data.report.errors'),4);
+assert.match(run("$('status').textContent"),/kopuk bölüm bağlantısı/);
+run('activateBook(brokenLinks)');
+assert.equal(run("$('repair-book').disabled"),false);
+run('activateBook(mixedErrors)');
+await run('readyAndNext()');
+assert.equal(run('activeEntry.id'),'karma-hatalar');
+assert.equal(run('mixedErrors.stage'),'error');
+assert.equal(run('blocksBatchExport({...brokenLinks.editor.prepared.data.report, errors:5, issues_truncated:true})'),true);
+await run('findBatchMetadata()');
+assert.equal(run('brokenLinks.stage'),'ready');
+assert.equal(run('healthyLinks.stage'),'ready');
+assert.equal(run('mixedErrors.stage'),'error');
+assert.match(run("$('batch-download').textContent"),/ZIP indir \(2\)/);
+await run('downloadQueue()');
+const exportedLinksZip = await run('brokenLinkZip.text()');
+assert.match(exportedLinksZip,/kopuk-baglantilar-kunye\.epub/);
+assert.match(exportedLinksZip,/Elle düzenlenen yayınevi/);
+assert.match(exportedLinksZip,/saglam-kunye\.epub/);
+assert.doesNotMatch(exportedLinksZip,/karma-hatalar-kunye\.epub/);
+assert.match(run("$('status').textContent"),/1 kitap kopuk bölüm bağlantılarıyla eklendi/);
+console.log('Books with missing internal targets advance and download in bulk, with their findings and edits retained.');
 
 // The shared output override must not alter per-book preferences or include
 // hidden, unselected, review or faulty entries. Use the actual queue and ZIP writer.
@@ -474,6 +572,49 @@ assert.equal(run('metadata().isbn'),'9786255539007');
 run('choices.isbn.use=true;');
 assert.equal(run('metadata().isbn'),'9786052957929','Per-field Use remains an explicit override');
 console.log('Alternative edition badges, unchanged query ISBN, protected edition fields and resume passed.');
+
+run(`
+activeEntry=null;books.splice(0);file=current=prepared=null;
+const openLibraryEntry=entry('Open Library');
+openLibraryEntry.current.metadata.isbn='9786255539007';
+openLibraryEntry.current.metadata.publisher='Özgün yayınevi';
+$('queue-search').value='';$('queue-filter').value='all';
+books.push(openLibraryEntry);activateBook(openLibraryEntry);
+$('source-select').value='openlibrary';
+$('batch-source').value='openlibrary';
+$('search-isbn').value='9786051981482';
+requestSearch=originalRequestSearch;
+api=async(path)=>{
+  if(!path.startsWith('/web/search?'))throw new Error('Wrong-edition batch must not export');
+  const candidate={providerId:'openlibrary:OL32201640M',title:'Sessiz Hasta',
+    authors:['Alex Michaelides'],publisher:'Domingo',isbn13:'9786051981482',
+    url:'https://openlibrary.org/books/OL32201640M'};
+  return new Response(JSON.stringify({matches:[candidate],partial:false}),{
+    headers:{'X-Isbn-Matches':candidate.providerId,'X-Search-Mode':'isbn','X-Searched-Sources':'openlibrary'}
+  });
+};
+`);
+const openLibrarySearch=await run('requestSearch()');
+assert.deepEqual(Array.from(openLibrarySearch.exact),[]);
+assert.equal(openLibrarySearch.matches[0].alternativeEdition,true);
+assert.equal(openLibrarySearch.trail,'Open Library');
+await run('findBatchMetadata()');
+assert.equal(run('activeEntry.stage'),'review');
+assert.match(run('activeEntry.message'),/Olası başka baskı/);
+context.openLibrarySearch=openLibrarySearch;
+await run('selectBook(openLibrarySearch.matches[0],null);');
+run('applyBulk(false)');
+assert.equal(run('metadata().isbn'),'9786255539007');
+assert.equal(run('metadata().publisher'),'Özgün yayınevi');
+assert.equal(run('coverUsed'),false);
+context.openLibraryWork=structuredClone(packWork(run('workModel()')));
+run('hydrateWork(openLibraryWork)');
+assert.equal(run('selected.alternativeEdition'),true);
+assert.equal(run("$('source-select').value"),'openlibrary');
+assert.equal(run("$('batch-source').value"),'openlibrary');
+assert.equal(run("$('match-link').href"),'https://openlibrary.org/books/OL32201640M');
+assert.equal(run("isbnStem('6051981489')"),run("isbnStem('9786051981482')"));
+console.log('Open Library comparison uses the uploaded ISBN, with batch review and saved source choices.');
 
 const archive = await createBookZip([
   {name:'Şehit-kunye.epub',blob:new Blob(['first EPUB'])},

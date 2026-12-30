@@ -5,28 +5,28 @@
 Upload a book, find its edition, choose **Keep / Use** for each field, then
 download an edited EPUB or Kobo KEPUB. Also works as a BookOrbit metadata provider.
 
-**0.12.1 preview.** Up to 50 MiB per EPUB/KEPUB, shared batch KEPUB ZIP output and web-only alternative-edition suggestions after an ISBN miss. [Workflow and limits (Turkish)](docs/WORKFLOW-0.12.0.md).
+**0.13.0 release candidate.** Open Library search in the web editor, repairs for broken internal links, and improved navigation through a batch. [Release notes in Turkish](docs/RELEASE-NOTES-0.13.0.md).
 
 ## Run the published image
 
 With Docker installed, run this command:
 
 ```sh
-docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.12.1
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.13.0
 ```
 
-**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.12.1 image is available after the v0.12.1 Publish container workflow succeeds. Before publication, build from source below.
-
-[0.12.1 release notes (Turkish)](docs/RELEASE-NOTES-0.12.1.md)
+**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.13.0 image is available after the v0.13.0 Publish container workflow succeeds. Before publication, build from source below.
 
 **Automatic search.** Künye searches Kitapyurdu first, then tries Kitapseç if the first source fails or finds no matches. Each result shows its source and flags an exact ISBN match. If neither source returns a book, continue editing manually. Exports retain the uploaded name with a `-kunye` suffix, for example `My Book-kunye.kepub.epub`.
 
+Select **Open Library** by itself or under **Tüm kaynaklar (All sources)** in the web editor. Batch searches flag editions with a different ISBN for review.
+
 ### Docker Compose
 
-After the 0.12.1 tag and image are published, download just the Compose file and start it:
+After the 0.13.0 tag and image are published, download just the Compose file and start it:
 
 ```sh
-curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.12.1/compose.quickstart.yaml
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.13.0/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
@@ -37,8 +37,8 @@ Open [localhost:8080](http://localhost:8080). Choose one installation method. Th
 For development or testing before image publication, open a terminal in the source directory containing the Dockerfile:
 
 ```sh
-docker build -t kunye:0.12.1-local .
-docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.12.1-local
+docker build -t kunye:0.13.0-local .
+docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.13.0-local
 ```
 
 [Open the local build](http://localhost:18095). Append `/healthz` to check the service.
@@ -61,13 +61,13 @@ Search title, author or filename and combine it with All/Ready/Review/Error. Sel
 
 Read existing subject tags or add/remove them manually with Keep/Use. Source adapters do not fetch new tags. Choosing an edition shows differing fields by default; use **Tüm alanlar** to reveal all fields.
 
-If book checks report supported XML errors, choose **Onarmayı dene** for bounded XHTML repairs on a working copy. Recheck before export, undo the repair, or skip a faulty book without marking it ready. Originals and metadata choices remain intact. Saved work schema 3 reads versions 1/2; older apps may not read the new record. [Repair scope and workflow (Turkish)](docs/REPAIR-0.11.2.md).
+Choose **Onarmayı dene (Try repair)** to fix supported XHTML errors and broken links whose target appears once in the book. Repairs apply to a working copy. Review any remaining findings or choose **Onarımı geri al (Undo repair)** to return to the original.
 
 ## Batch editing
 
 Select several EPUB/KEPUB files, choose shared fields, then use **Seçilenlerin bilgilerini bul** to search sequentially. A single exact ISBN match can be prepared automatically; other editions wait for review. Covers stay unchanged until you explicitly choose to replace them.
 
-Each book retains its own field choices, cover and output format. **Uygula ve sıradaki** prepares the current book and moves to the next. **Hazır olanları ZIP indir** downloads selected ready books with duplicate names handled automatically.
+Each book retains its own field choices, cover and output format. **Uygula ve sıradaki (Apply and next)** prepares the current book for the ZIP and opens the next book. At the end, it returns to Books. **Hazır olanları ZIP indir** downloads selected ready books and handles duplicate names automatically. Books with only broken internal link targets can be included, with the findings visible in the list.
 
 The queue lives in this tab unless you explicitly save it in this browser. Send transfers the selected book only; each email delivery needs a new code. [Batch workflow and limits](docs/BATCH-0.9.0.md).
 
@@ -81,8 +81,8 @@ For a new installation sharing BookOrbit’s Docker network:
 1. After publication, download the configuration into an empty directory.
 
    ```sh
-   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.12.1/compose.yaml
-   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.12.1/.env.example
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.13.0/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.13.0/.env.example
    ```
 
 2. Set `BOOKORBIT_NETWORK=YOUR_EXISTING_DOCKER_NETWORK`.
@@ -96,7 +96,7 @@ For a new installation sharing BookOrbit’s Docker network:
    `http://turkish-metadata:8080`. If AUTH_TOKEN is set, supply the same token.
    Enable the provider; select Field Rules separately for automatic use.
 
-BookOrbit uses the **turkish-metadata** provider key and searches Kitapyurdu and Kitapseç together. The editor also offers automatic and single-source searches. Babil was removed in 0.8.0.
+BookOrbit uses the **turkish-metadata** provider key and searches Kitapyurdu and Kitapseç together.
 
 For a new Synology fixed-IP setup, download [compose.synology.yaml](compose.synology.yaml) and [.env.synology.example](.env.synology.example). Rename the example file to `.env`, then set
 `BOOKORBIT_NETWORK` and `PROVIDER_IPV4_ADDRESS` to your own existing network and an

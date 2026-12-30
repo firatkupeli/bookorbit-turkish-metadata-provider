@@ -1,5 +1,5 @@
 const FIELD_NAMES = ['title','authors','translators','publisher','series_name','series_index','isbn','published_date','language','tags','description'];
-const SOURCE_NAMES = ['auto','all','kitapyurdu','kitapsec'];
+const SOURCE_NAMES = ['auto','all','kitapyurdu','kitapsec','openlibrary'];
 const invalid = () => new Error('Kaydedilmiş çalışma eksik veya bu sürümle uyumsuz. Kaydı silip yeni çalışma başlatabilirsin.');
 function text(value, max = 50000) {
   if (value == null) return '';
@@ -51,7 +51,7 @@ function currentBook(value) {
 function edition(value) {
   if (!value) return null;
   const url = new URL(value.url);
-  if (url.protocol !== 'https:' || !['www.kitapyurdu.com','www.kitapsec.com'].includes(url.hostname)) throw invalid();
+  if (url.protocol !== 'https:' || !['www.kitapyurdu.com','www.kitapsec.com','openlibrary.org'].includes(url.hostname)) throw invalid();
   return {providerId: text(value.providerId, 200), url: url.href, title: text(value.title, 1000),
     alternativeEdition: Boolean(value.alternativeEdition), isbn13: text(value.isbn13, 64), isbn10: text(value.isbn10, 64),
     authors: (value.authors || []).map(person => text(person, 1000)),

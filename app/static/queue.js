@@ -414,7 +414,7 @@ async function findBatchMetadata() {
           await queueRequest(() => prepareBook($('output-format').value));
           markReady();
           if (entry.stage === 'ready' && replaceCovers && exact[0].cover && !coverId) {
-            entry.message = 'Hazır · Kaynak kapağı alınamadı, mevcut kapak korundu';
+            entry.message += ' · Kaynak kapağı alınamadı, mevcut kapak korundu';
           }
         } catch (error) {
           entry.stage = error.code === 'batch_stopped' ? 'review' : 'error';
@@ -434,13 +434,24 @@ async function findBatchMetadata() {
   });
 }
 
+function blocksBatchExport(report) {
+  if (!report.errors) return false;
+  // A missing anchor leaves the destination chapter in the book. Keep blocking
+  // other errors, including any that were omitted from a truncated report.
+  const brokenAnchors = report.issues.filter(issue =>
+    issue.severity === 'error' && issue.code === 'broken_anchor').length;
+  return brokenAnchors !== report.errors;
+}
+
 function markReady() {
   if (!activeEntry || !prepared) return;
   const report = prepared.data.report;
-  activeEntry.stage = report.errors ? 'error' : 'ready';
-  activeEntry.message = report.errors ? 'Kontrol et · Dosya kontrolünde hata var' :
+  const blocked = blocksBatchExport(report);
+  activeEntry.stage = blocked ? 'error' : 'ready';
+  activeEntry.message = blocked ? 'Kontrol et · Dosya kontrolünde hata var' :
+    report.errors ? 'Hazır · ' + report.errors + ' kopuk bölüm bağlantısı' :
     report.warnings ? 'Hazır · ' + report.warnings + ' dosya uyarısı' : 'Hazır';
-  if (!report.errors) activeEntry.skipped = false;
+  if (!blocked) activeEntry.skipped = false;
   saveActiveBook();
 }
 
@@ -462,6 +473,7 @@ function skipBook() {
 
 async function readyAndNext() {
   if (busy || !file) return;
+  let focusTarget;
   await action('Kitap hazırlanıyor…', async () => {
     await prepareBook($('output-format').value);
     markReady();
@@ -470,10 +482,23 @@ async function readyAndNext() {
       $('output-report').scrollIntoView?.({block:'center'});
       return;
     }
-    const next = nextPendingBook();
-    if (next) activateBook(next);
-    status(next ? 'Kitap hazırlandı. Sıradaki kitabı düzenleyebilirsin.' : 'Kitaplar hazır. ZIP olarak indirebilirsin.', false, true);
+    const linkNotice = prepared.data.report.errors ? ' Kitapta kopuk bölüm bağlantısı var.' : '';
+    const next = books.slice(books.indexOf(activeEntry) + 1).find(entry => entry.current && !entry.skipped);
+    if (next) {
+      activateBook(next);
+      selectEditorView('edit');
+      focusTarget = $('book-title');
+    } else {
+      selectEditorView('books');
+      focusTarget = $('tab-books');
+    }
+    status('Kitap hazırlandı.' + linkNotice + (next ? ' “' + entryTitle(next) + '” düzenlemeye açıldı.' :
+      ' Listenin sonuna geldin. Hazır kitapları ZIP olarak indirebilirsin.'), false, true);
   });
+  if (focusTarget) {
+    $('workspace').scrollIntoView?.({block:'start'});
+    focusTarget.focus({preventScroll:true});
+  }
 }
 
 function batchOutputFormat() {
@@ -490,6 +515,7 @@ async function downloadQueue() {
   await action('ZIP hazırlanıyor…', async () => {
     startQueueWork(targets.length);
     const outputs = [];
+    let booksWithBrokenLinks = 0;
     try {
       for (const [index, entry] of targets.entries()) {
         if (batchStopped) break;
@@ -498,7 +524,12 @@ async function downloadQueue() {
           const outputFormat = batchFormat === 'per-book' ? $('output-format').value : batchFormat;
           status((index + 1) + ' / ' + targets.length + ' · ' + entryTitle(entry) + (outputFormat === 'kepub' ? ' · KEPUB hazırlanıyor…' : ' · Hazırlanıyor…'));
           const result = await queueRequest(() => prepareBook(outputFormat));
-          if (result.data.report.errors) throw new Error('Hazırlanan dosyada ' + result.data.report.errors + ' hata var. Kitabı kontrol et veya onarmayı dene.');
+          const report = result.data.report;
+          if (blocksBatchExport(report)) throw new Error('Hazırlanan dosyada ' + report.errors + ' hata var. Kitabı kontrol et veya onarmayı dene.');
+          if (report.errors) {
+            booksWithBrokenLinks++;
+            entry.message = 'Hazır · ' + report.errors + ' kopuk bölüm bağlantısı';
+          }
           outputs.push({name: result.name, blob: result.blob});
         } catch (error) {
           entry.stage = error.code === 'batch_stopped' ? 'review' : 'error';
@@ -521,7 +552,9 @@ async function downloadQueue() {
       });
       downloadBlob(archive, 'Kunye-kitaplar.zip');
       const failed = targets.filter(entry => entry.stage === 'error').length;
-      status(outputs.length + ' kitap ' + (batchFormat === 'kepub' ? 'KEPUB ' : '') + 'ZIP olarak indirildi.' + (failed ? ' ' + failed + ' kitap hata nedeniyle eklenmedi; listeden inceleyebilirsin.' : ''), false, true);
+      status(outputs.length + ' kitap ' + (batchFormat === 'kepub' ? 'KEPUB ' : '') + 'ZIP olarak indirildi.' +
+        (booksWithBrokenLinks ? ' ' + booksWithBrokenLinks + ' kitap kopuk bölüm bağlantılarıyla eklendi.' : '') +
+        (failed ? ' ' + failed + ' kitap hata nedeniyle eklenmedi; listeden inceleyebilirsin.' : ''), false, true);
     } catch (error) {
       if (error.code === 'batch_stopped') status(error.message, false, true);
       else throw error;

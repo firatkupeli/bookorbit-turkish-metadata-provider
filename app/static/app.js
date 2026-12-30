@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 let rawDate='',delivery={reader:false,mail:false,mail_codes:false,mail_preview:false,loaded:false};
 const fields = ['title','authors','translators','publisher','series_name','series_index','isbn','published_date','language','tags','description'];
 const labels = {title:'Kitap adı',authors:'Yazarlar',translators:'Çevirmenler',publisher:'Yayınevi',series_name:'Seri adı',series_index:'Seri no',isbn:'ISBN',published_date:'Yayın tarihi',language:'Dil',tags:'Etiketler / Konular',description:'Açıklama'};
-const sourceNames = {kitapyurdu:'Kitapyurdu',kitapsec:'Kitapseç',auto:'Otomatik',all:'Tüm kaynaklar'};
+const sourceNames = {kitapyurdu:'Kitapyurdu',kitapsec:'Kitapseç',openlibrary:'Open Library',auto:'Otomatik',all:'Tüm kaynaklar'};
 const editionFields = ['isbn','publisher','published_date','translators','language','series_name','series_index'];
 let mailMode='email';
 let mailRequest=null;
@@ -208,7 +208,7 @@ function renderMatch(){
   $('match-details').textContent=[selected.title,(selected.authors||[]).join(', '),selected.publisher,selected.pages?selected.pages+' sayfa':null].filter(Boolean).join(' · ');
   if(selected.alternativeEdition)$('match-details').textContent+=' · Olası başka baskı. Kitabındaki ISBN: '+(original('isbn')||'yok')+' · Kaynak ISBN: '+(selected.isbn13||selected.isbn10||'yok')+'. ISBN ve baskıya bağlı alanlar korunur; değiştirmek için ilgili satırda Kullan seç.';
   const url=new URL(selected.url);
-  $('match-link').href=url.protocol==='https:'&&['www.kitapyurdu.com','www.kitapsec.com'].includes(url.hostname)?url.href:'#';
+  $('match-link').href=url.protocol==='https:'&&['www.kitapyurdu.com','www.kitapsec.com','openlibrary.org'].includes(url.hostname)?url.href:'#';
   $('match-link').textContent=(sourceNames[source]||'Kaynak')+' ↗';
   $('match-link').hidden=false;
 }
@@ -255,13 +255,26 @@ async function requestSearch(source=$('source-select').value){
   });
   const response=await api('/web/search?'+params);
   const data=await response.json();
-  const alternatives=(response.headers.get('X-Alternative-Editions')||'').split(',').filter(Boolean);
+  const alternatives=new Set((response.headers.get('X-Alternative-Editions')||'').split(',').filter(Boolean));
+  // Compare against the uploaded edition even when the search ISBN was edited.
+  const uploadedIsbn=isbnStem(original('isbn'));
+  const matches=data.matches.map(book=>{
+    if(book.providerId.startsWith('openlibrary:')&&uploadedIsbn&&
+       isbnStem(book.isbn13||book.isbn10)!==uploadedIsbn) alternatives.add(book.providerId);
+    return {...book,alternativeEdition:alternatives.has(book.providerId)};
+  });
   return {...data,
-    matches:data.matches.map(book=>({...book,alternativeEdition:alternatives.includes(book.providerId)})),
-    alternatives,mode:response.headers.get('X-Search-Mode')||'text',requestedIsbn:response.headers.get('X-Requested-Isbn')||'',
-    exact:(response.headers.get('X-Isbn-Matches')||'').split(',').filter(Boolean),
+    matches,
+    alternatives:[...alternatives],mode:response.headers.get('X-Search-Mode')||'text',requestedIsbn:response.headers.get('X-Requested-Isbn')||'',
+    exact:(response.headers.get('X-Isbn-Matches')||'').split(',').filter(id=>id&&!alternatives.has(id)),
     trail:(response.headers.get('X-Searched-Sources')||source).split(',').map(key=>sourceNames[key]).join(' → ')
   };
+}
+
+function isbnStem(value){
+  const isbn=String(value||'').replace(/[\s-]/g,'').toUpperCase();
+  if(/^\d{9}[\dX]$/.test(isbn))return '978'+isbn.slice(0,9);
+  return /^(?:978|979)\d{10}$/.test(isbn)?isbn.slice(0,12):'';
 }
 
 function renderSearchResults(data){
@@ -294,14 +307,18 @@ function renderSearchResults(data){
 
 async function search(event){
   event.preventDefault();
-  await action('Baskı aranıyor…',async()=>{
+  await action('Baskılar aranıyor…',async()=>{
     if(!file)throw new Error('Önce bir EPUB veya KEPUB seç.');
+    const button=$('search');
+    button.setAttribute('aria-busy','true');
     try{
       searchResults=await requestSearch();
       renderSearchResults(searchResults);
     }catch(error){
       $('continue-manual').hidden=false;
       throw error;
+    }finally{
+      button.removeAttribute('aria-busy');
     }
     if(!searchResults.matches.length){
       status('Eşleşen baskı bulunamadı. Kitabını elle düzenleyebilirsin.',true);

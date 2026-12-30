@@ -154,3 +154,83 @@ def test_valid_book_is_not_rewritten_and_diagnostics_include_parse_position():
             repair_book(book)
     issue = next(i for i in report(damaged_book())["issues"] if i["code"] == "invalid_xml")
     assert "Satır" in issue["message"] and "sütun" in issue["message"]
+
+
+def misplaced_links():
+    files = contents(sample_epub(duplicate_cover=False))
+    wrong = b"titlepage.xhtml#"
+    links = b"".join(
+        b"<p><a href='" + wrong + f"nsunus{number}'>{number}</a></p>".encode()
+        for number in range(1, 5)
+    )
+    links += b'<p><a title="href inside a title" href="titlepage.xhtml#b%C3%B6l%C3%BCm">5</a></p>'
+    links += b'<!-- <a href="titlepage.xhtml#nsunus1">comment</a> -->'
+    links += b'<p><a href="https://example.invalid/#nsunus1">external</a></p>'
+    files["OPS/chapter.xhtml"] = files["OPS/chapter.xhtml"].replace(b"</body>", links + b"</body>")
+    targets = "".join(f'<p id="nsunus{i}">Not {i}</p>' for i in range(1, 5))
+    files["OPS/ek bölüm.xhtml"] = (
+        f'<html xmlns="{XHTML}"><head><title>Ek</title></head><body>'
+        f'{targets}<p><a name="bölüm">Ek not</a></p></body></html>'
+    ).encode()
+    files["OPS/book.opf"] = (
+        files["OPS/book.opf"]
+        .replace(
+            b"</manifest>",
+            b'<item id="extras" href="ek%20b%C3%B6l%C3%BCm.xhtml" '
+            b'media-type="application/xhtml+xml"/></manifest>',
+        )
+        .replace(b"</spine>", b'<itemref idref="extras"/></spine>')
+    )
+    return files
+
+
+def test_repair_retargets_unique_anchors_and_preserves_all_other_bytes():
+    files = misplaced_links()
+    payload = repack(files)
+    assert report(payload)["errors"] == 5
+    with TestClient(create_app(Settings(_env_file=None))) as client:
+        response = client.post(
+            "/web/epub/repair", headers=HEADERS, files={"file": ("kitap.epub", payload)}
+        )
+    assert response.status_code == 200, response.text
+    assert response.headers["X-Repair-Files"] == "1"
+    assert response.headers["X-Repair-Edits"] == "5"
+    assert report(response.content)["errors"] == 0
+    after = contents(response.content)
+    expected = (
+        files["OPS/chapter.xhtml"]
+        .replace(b"<p><a href='titlepage.xhtml#", b"<p><a href='ek%20b%C3%B6l%C3%BCm.xhtml#")
+        .replace(
+            b'href="titlepage.xhtml#b%C3%B6l%C3%BCm"',
+            b'href="ek%20b%C3%B6l%C3%BCm.xhtml#b%C3%B6l%C3%BCm"',
+        )
+    )
+    assert after == {**files, "OPS/chapter.xhtml": expected}
+    with EpubDocument(response.content) as book:
+        with pytest.raises(EpubError):
+            repair_book(book)
+
+
+def test_repair_leaves_a_missing_or_ambiguous_target_alone():
+    files = misplaced_links()
+    files["OPS/ek bölüm.xhtml"] = files["OPS/ek bölüm.xhtml"].replace(b'id="nsunus1"', b"")
+    files["OPS/chapter.xhtml"] = files["OPS/chapter.xhtml"].replace(
+        b'<h2 id="alt">Alt b', b'<p id="nsunus2">Another target</p><h2 id="alt">Alt b'
+    )
+    with EpubDocument(repack(files)) as book:
+        output, changed, edits = repair_book(book)
+    assert (changed, edits) == (1, 3)
+    assert report(output)["errors"] == 2
+    source = contents(output)["OPS/chapter.xhtml"]
+    assert b"href='titlepage.xhtml#nsunus1'" in source
+    assert b"href='titlepage.xhtml#nsunus2'" in source
+
+
+def test_repair_leaves_links_with_custom_document_bases_alone():
+    files = misplaced_links()
+    files["OPS/chapter.xhtml"] = files["OPS/chapter.xhtml"].replace(
+        b"<head>", b'<head><base href="../"/>'
+    )
+    with EpubDocument(repack(files)) as book:
+        with pytest.raises(EpubError, match="tek hedefi"):
+            repair_book(book)

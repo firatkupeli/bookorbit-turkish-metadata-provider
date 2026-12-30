@@ -239,7 +239,7 @@ def install_web(app, authorize):
     async def web_search(
         request: Request,
         response: Response,
-        source: str = Query("auto", pattern="^(auto|kitapyurdu|kitapsec|all)$"),
+        source: str = Query("auto", pattern="^(auto|kitapyurdu|kitapsec|openlibrary|all)$"),
         query: str = Query("", max_length=500),
         author: str = Query("", max_length=300),
         isbn: str = Query("", max_length=64),

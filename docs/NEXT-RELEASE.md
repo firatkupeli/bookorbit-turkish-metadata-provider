@@ -1,3 +1,3 @@
-# Künye 0.12.1
+# Künye 0.13.0
 
-Dosya başına EPUB/KEPUB sınırı 50 MiB. Sürüm, toplu KEPUB ZIP indirme ve ISBN bulunamayınca alternatif baskı önerilerini de içeriyor. 401 otomatik test geçti ve NAS kullanıcısı daha önce boyut sınırına takılan kitabın yüklenebildiğini doğruladı. [Sürüm notları](RELEASE-NOTES-0.12.1.md).
+NAS'ta onarım ve toplu ZIP indirme doğrulandı. Yayın için güncel özellikler ve test kapsamı [0.13.0 sürüm notlarında](RELEASE-NOTES-0.13.0.md).

@@ -47,6 +47,7 @@ class SourceHttpClient:
         images=False,
         text_encoding="utf-8",
         allow_missing_robots=False,
+        json_api_path: str | None = None,
     ):
         self.settings = settings
         self.client = client
@@ -54,6 +55,8 @@ class SourceHttpClient:
         self.images = images
         self.text_encoding = text_encoding
         self.allow_missing_robots = images and allow_missing_robots
+        self.json_api_path = json_api_path
+        self.interval = max(settings.source_interval_seconds, 1.1 if json_api_path else 0)
         self._lock = asyncio.Lock()
         self._robots_lock = asyncio.Lock()
         self._policy: RobotsPolicy | None = None
@@ -79,22 +82,19 @@ class SourceHttpClient:
                 while (remaining := self._next_start - time.monotonic()) > 0:  # noqa: ASYNC110
                     await asyncio.sleep(remaining)
                 self._check_pause()
-                self._next_start = time.monotonic() + max(
-                    self.settings.source_interval_seconds, self._crawl_delay
-                )
+                self._next_start = time.monotonic() + max(self.interval, self._crawl_delay)
                 try:
-                    async with self.client.stream("GET", url) as response:
+                    headers = {"Accept": "application/json"} if self.json_api_path else None
+                    async with self.client.stream("GET", url, headers=headers) as response:
                         # Pace from received headers too: a busy event loop may delay dispatch.
-                        self._next_start = time.monotonic() + max(
-                            self.settings.source_interval_seconds, self._crawl_delay
-                        )
+                        self._next_start = time.monotonic() + max(self.interval, self._crawl_delay)
                         if response.status_code == 429:
                             delay = retry_seconds(response.headers.get("Retry-After"))
                             self._paused_until = time.monotonic() + delay
                             raise ProviderError("source_rate_limited", 429, delay)
                         if response.is_redirect:
                             target = response.headers.get("location")
-                            if not target:
+                            if not target or self.json_api_path:
                                 raise ProviderError("invalid_source_redirect")
                             url = urljoin(url, target)
                             continue
@@ -112,7 +112,8 @@ class SourceHttpClient:
                             valid = (
                                 kind in ("image/jpeg", "image/png")
                                 if self.images
-                                else kind == "text/html"
+                                else kind
+                                == ("application/json" if self.json_api_path else "text/html")
                             )
                             if not valid:
                                 raise ProviderError("source_invalid_content_type")
@@ -164,5 +165,11 @@ class SourceHttpClient:
     async def get(self, url: str) -> str | bytes:
         validate_url(url, self.site)
         self._check_pause()
-        await self._ensure_robots()
+        if self.json_api_path:
+            # A documented JSON API endpoint is queried directly. HTML readers
+            # continue to use the site's robots policy.
+            if urlsplit(url).path != self.json_api_path:
+                raise ProviderError("unsafe_source_url")
+        else:
+            await self._ensure_robots()
         return await self._raw(url)

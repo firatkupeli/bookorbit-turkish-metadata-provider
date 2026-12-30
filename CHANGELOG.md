@@ -1,5 +1,15 @@
 # Sürüm notları
 
+## 0.13.0 — NAS testinden geçen sürüm adayı
+
+- Künye web editörüne Open Library araması eklendi. Kaynak tek başına veya Tüm kaynaklar içinde seçilebilir.
+- Open Library baskısı yüklenen kitabın ISBN'iyle uyuşmazsa toplu işlemde kontrol bekler. Alanlar tek tek seçilebilir.
+- Otomatik arama Kitapyurdu ve Kitapseç'i kullanmaya devam eder. BookOrbit sağlayıcısı aynı arama ve kayıt çözümleme yollarını kullanır.
+- Tek sorun kopuk bölüm bağlantılarıysa kitap toplu ZIP'e eklenebilir. Bağlantı bulguları dosya kontrolünde ve kitap listesinde görünür.
+- Onarmayı dene, kitap içinde aynı kimliğe sahip tek bir nokta bulunduğunda kopuk bölüm bağlantısını çalışma kopyasında düzeltir.
+- Uygula ve sıradaki, ZIP için hazırladığı kitabın ardından listedeki bir sonraki kitabı açar. Listenin sonunda Kitaplar sekmesine döner.
+- Baskı aranırken arama düğmesi işlem durumunu gösterir.
+
 ## 0.12.1 — NAS-tested release candidate
 
 - Accept EPUB and KEPUB files up to 50 MiB for editing, saved work and Kobo delivery.

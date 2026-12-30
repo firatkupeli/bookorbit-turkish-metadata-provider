@@ -17,6 +17,8 @@ def make_source_transport():
     def handle(request: httpx.Request):
         calls.append(request)
         params = parse_qs(request.url.query.decode())
+        if request.url.host == "openlibrary.org" and request.url.path == "/search.json":
+            return httpx.Response(200, json={"docs": []})
         if request.url.path == "/robots.txt":
             return httpx.Response(200, text="User-agent: *\nDisallow: /admin/\nDisallow: /img/\n")
         if request.url.host == "1000kitap.com" and request.url.path == "/ara":

@@ -25,6 +25,9 @@ from app.sources.kitapsec import CDN as KITAPSEC_CDN
 from app.sources.kitapsec import SITE as KITAPSEC_SITE
 from app.sources.kitapsec import KitapsecSource
 from app.sources.kitapyurdu import KitapyurduSource
+from app.sources.openlibrary import SEARCH_PATH as OPENLIBRARY_SEARCH_PATH
+from app.sources.openlibrary import SITE as OPENLIBRARY_SITE
+from app.sources.openlibrary import OpenLibrarySource
 from app.text import normalize_isbn, normalize_text
 from app.web import install_web
 
@@ -79,6 +82,14 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             app.state.web_services = {
                 item.key: ProviderService(config, SourceRegistry([item]), cache) for item in sources
             }
+            open_library = OpenLibrarySource(
+                SourceHttpClient(
+                    config, client, site=OPENLIBRARY_SITE, json_api_path=OPENLIBRARY_SEARCH_PATH
+                )
+            )
+            app.state.web_services[open_library.key] = ProviderService(
+                config, SourceRegistry([open_library]), cache
+            )
             app.state.kitapsec_cover_http = SourceHttpClient(
                 config, client, site=KITAPSEC_CDN, images=True, allow_missing_robots=True
             )

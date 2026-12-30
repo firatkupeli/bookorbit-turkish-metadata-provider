@@ -1,5 +1,18 @@
 # Kitapyurdu erişim incelemesi
 
+## Künye web arayüzünde Open Library
+
+Open Library, seçili kaynak veya Tüm kaynaklar üzerinden arandığında belgelenmiş
+[`search.json` API'si](https://openlibrary.org/dev/docs/api/search) kullanılır.
+Yalnız https://openlibrary.org üzerindeki bu sabit uç noktaya, ilgili ISBN
+ya da başlık/yazar ve gerekli baskı alanları gönderilir. HTML sayfaları taranmaz.
+İstek başına yanıt boyutu ve süre sınırlıdır. İstekler aralıklıdır, önbelleğe
+alınır ve 429 yanıtındaki Retry-After uygulanır.
+
+ISBN, yayınevi, dil ve yıl dönen baskıdan alınır. Bu önizleme Open Library'den
+kapak veya açıklama almaz. Kaynak, Otomatik arama ve BookOrbit sağlayıcı aramasına
+eklenmez. [Open Library API kullanım kuralları](https://openlibrary.org/developers/api).
+
 0.8.0 aramaları Kitapyurdu ve Kitapseç ile çalışır.
 Bu dosyanın aşağıdaki tarihli kayıtları Kitapyurdu incelemesine aittir.
 
