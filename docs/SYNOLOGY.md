@@ -1,12 +1,11 @@
-> Güncel kurulum ve 0.7.0 değişiklikleri için [README](../README.md) ve
-> [sürüm notlarına](RELEASE-NOTES-0.7.0.md) bakın. Aşağıdaki eski adımlarda
-> sürüm etiketini kullandığınız yayımlanmış sürüme göre seçin.
+> Güncel kurulum için [README](../README.md) ve
+> [0.14.0 sürüm notlarına](RELEASE-NOTES-0.14.0.md) bakın.
 
 # Synology DS224+ / Container Manager
 
 Bu rehber kendi BookOrbit kurulumunuzdaki ağ adını ve gerekiyorsa boş IP adresini
 kullanır. Depoda kişiye özel ağ adı veya sabit LAN adresi bulunmaz.
-DS224+ için amd64, tek worker ve 256 MiB bellek sınırı kullanılır.
+DS224+ için amd64, tek worker ve büyük EPUBCheck denetimleri için 512 MiB bellek sınırı kullanılır.
 CPU/PID kotası gerektirilmez; bazı DSM çekirdeklerinde bu kotalar desteklenmez.
 
 ## 1. Kurulum türünü seçin
@@ -35,11 +34,11 @@ sabit adres kullanmak mümkündür; adres yine ağın alt ağında olmalıdır.
 3. `BOOKORBIT_NETWORK` değerine gerçek mevcut ağ adını yazın.
 4. Macvlan kullanıyorsanız `PROVIDER_IPV4_ADDRESS` alanına kendi boş IP'nizi girin.
    Bu alan ile ağ adı boşsa Compose bilerek hata verir.
-5. Hazır imajı yalnız v0.6.0 Publish container işi başarılı ve paket Public
+5. Hazır imajı yalnız v0.14.0 Publish container işi başarılı ve paket Public
    olduktan sonra kullanın. `.env` içindeki `PROVIDER_IMAGE` satırını ayarlayın:
 
    ```dotenv
-   PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.6.0
+   PROVIDER_IMAGE=ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
    ```
 
 6. Container Manager GUI'sinde hazır imajın kullanılmasını sağlamak için

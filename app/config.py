@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     cache_max_bytes: int = Field(default=16 * 1024 * 1024, ge=1024)
     api_requests_per_minute: int = Field(default=60, ge=1, le=10000)
     max_results: int = Field(default=5, ge=1, le=10)
+    epubcheck_jar: str = ""
+    epubcheck_java: str = "java"
     reader_transfer_enabled: bool = True
     mail_enabled: bool = False
     smtp_host: str = "smtp.gmail.com"

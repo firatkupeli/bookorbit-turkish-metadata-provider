@@ -191,7 +191,7 @@ def test_compose_and_docker_security_configuration():
     assert service.get("platform") in (None, "linux/amd64")
     assert service["read_only"] is True
     assert "ports" not in service
-    assert service["mem_limit"] == "256m"
+    assert service["mem_limit"] == "512m"
     dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
     assert "USER 10001:10001" in dockerfile
     assert "--no-access-log" in dockerfile

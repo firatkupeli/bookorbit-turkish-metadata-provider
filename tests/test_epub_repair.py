@@ -234,3 +234,82 @@ def test_repair_leaves_links_with_custom_document_bases_alone():
     with EpubDocument(repack(files)) as book:
         with pytest.raises(EpubError, match="tek hedefi"):
             repair_book(book)
+
+
+def test_repair_corrects_proven_file_and_fragment_case_only():
+    files = contents(sample_epub(duplicate_cover=False))
+    old = b'<a href="#dipnot">Dipnot</a>'
+    links = b'<a href="Chapter.xhtml#dipnot">Dosya</a><a href="#DIPNOT">Hedef</a>'
+    files["OPS/chapter.xhtml"] = files["OPS/chapter.xhtml"].replace(old, links)
+    source = repack(files)
+    assert report(source)["errors"] == 2
+    with EpubDocument(source) as book:
+        fixed, changed, edits = repair_book(book)
+    assert (changed, edits) == (1, 2)
+    assert report(fixed)["errors"] == 0
+    assert contents(fixed) == {
+        **files,
+        "OPS/chapter.xhtml": files["OPS/chapter.xhtml"].replace(
+            links, b'<a href="#dipnot">Dosya</a><a href="#dipnot">Hedef</a>'
+        ),
+    }
+
+
+def test_repair_uses_unique_reciprocal_targets_and_keeps_unresolved_links():
+    files = contents(sample_epub(duplicate_cover=False))
+    references = (
+        b'<p><sup><a id="ref-1" href="titlepage.xhtml#old-1">1</a></sup></p>'
+        b'<p id="ref-2"><a href="titlepage.xhtml#old-2">2</a></p>'
+        b'<p><a id="ref-3" href="titlepage.xhtml#old-3">3</a></p>'
+        b'<p><a id="ref-4" href="titlepage.xhtml#old-4">4</a></p>'
+    )
+    notes = (
+        b'<p id="note-1">Note 1 <a href="chapter.xhtml#ref-1">Back</a></p>'
+        b'<p><a id="note-2" href="chapter.xhtml#ref-2">Back 2</a></p>'
+        b'<p id="candidate-a"><a href="chapter.xhtml#ref-3">Back 3</a></p>'
+        b'<p id="candidate-b"><a href="chapter.xhtml#ref-3">Also back 3</a></p>'
+        b'<p id="unlinked">Note with no return link</p>'
+    )
+    files["OPS/chapter.xhtml"] = files["OPS/chapter.xhtml"].replace(
+        b"</body>", references + b"</body>"
+    )
+    files["OPS/titlepage.xhtml"] = files["OPS/titlepage.xhtml"].replace(
+        b"</body>", notes + b"</body>"
+    )
+    original = repack(files)
+    assert report(original)["errors"] == 4
+    with EpubDocument(original) as book:
+        repaired, changed, edits = repair_book(book)
+    assert (changed, edits) == (1, 2)
+    assert contents(repaired) == {
+        **files,
+        "OPS/chapter.xhtml": files["OPS/chapter.xhtml"]
+        .replace(b"titlepage.xhtml#old-1", b"titlepage.xhtml#note-1")
+        .replace(b"titlepage.xhtml#old-2", b"titlepage.xhtml#note-2"),
+    }
+    assert report(repaired)["errors"] == 2
+    with EpubDocument(repaired) as book:
+        with pytest.raises(EpubError, match="tek hedefi"):
+            repair_book(book)
+
+
+def test_repair_uses_same_chapter_return_link_for_ids_repeated_in_other_chapters():
+    files = misplaced_links()
+    chapter = files["OPS/chapter.xhtml"]
+    files["OPS/chapter.xhtml"] = chapter.replace(
+        b"<a href='titlepage.xhtml#nsunus1'", b"<a id='ref1' href='titlepage.xhtml#nsunus1'"
+    ).replace(
+        b"</body>",
+        b'<p id="nsunus1"><a href="#ref1">Back 1</a></p>'
+        b'<p id="nsunus2">No matching return link</p></body>',
+    )
+    original = repack(files)
+    with EpubDocument(original) as book:
+        repaired, changed, edits = repair_book(book)
+    assert (changed, edits) == (1, 4)
+    assert report(repaired)["errors"] == 1
+    after = contents(repaired)
+    assert after["OPS/ek bölüm.xhtml"] == files["OPS/ek bölüm.xhtml"]
+    assert b"<a id='ref1' href='#nsunus1'" in after["OPS/chapter.xhtml"]
+    assert b"<a href='titlepage.xhtml#nsunus2'" in after["OPS/chapter.xhtml"]
+    assert b'<p id="nsunus1"><a href="#ref1">Back 1</a></p>' in after["OPS/chapter.xhtml"]

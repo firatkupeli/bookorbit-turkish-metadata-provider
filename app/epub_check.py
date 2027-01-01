@@ -12,6 +12,33 @@ from app.epub_structure import EPUB, XHTML, cover_pages, href_path, nodes, xml_d
 
 XML = "http://www.w3.org/XML/1998/namespace"
 PARSE_ERRORS = (EpubError, ParseError, ExpatError, DefusedXmlException, UnicodeError, ValueError)
+ISSUE_GROUPS = {
+    "crc": "archive",
+    "manifest_id": "structure",
+    "missing_spine": "structure",
+    "missing_chapter": "structure",
+    "repeated_chapter": "structure",
+    "invalid_xml": "structure",
+    "missing_title": "metadata",
+    "missing_language": "metadata",
+    "missing_identity": "metadata",
+    "navigation": "navigation",
+    "navigation_toc": "navigation",
+    "duplicate_anchor": "links",
+    "invalid_link": "links",
+    "broken_link": "links",
+    "broken_anchor": "links",
+    "check_limit": "archive",
+}
+
+
+def technical_quality(counts, complete):
+    errors, warnings = counts["error"] * 10, counts["warning"] * 3
+    return {
+        "score": max(0, 100 - errors - warnings) if complete else None,
+        "error_deduction": min(100, errors),
+        "warning_deduction": min(max(0, 100 - errors), warnings),
+    }
 
 
 def inspect_book(book):
@@ -19,10 +46,19 @@ def inspect_book(book):
     counts = {"error": 0, "warning": 0}
     complete = True
 
-    def issue(severity, code, message, path=""):
+    def issue(severity, code, message, path="", **location):
         counts[severity] += 1
         if len(issues) < 100:
-            issues.append({"severity": severity, "code": code, "message": message, "file": path})
+            issues.append(
+                {
+                    "severity": severity,
+                    "code": code,
+                    "message": message,
+                    "file": path,
+                    "group": ISSUE_GROUPS.get(code, "resources"),
+                    **location,
+                }
+            )
 
     try:
         bad = book.archive.testzip()
@@ -200,7 +236,8 @@ def inspect_book(book):
                 message += f" Satır {position[0]}, sütun {position[1] + 1}."
             elif isinstance(error, DefusedXmlException):
                 message += " Desteklenmeyen DTD veya entity tanımı var."
-            issue("error", "invalid_xml", message, path)
+            location = {"line": position[0], "column": position[1] + 1} if position else {}
+            issue("error", "invalid_xml", message, path, **location)
         finally:
             if document is not None:
                 document.unlink()
@@ -238,6 +275,7 @@ def inspect_book(book):
         "errors": counts["error"],
         "warnings": counts["warning"],
         "complete": complete,
+        "quality": technical_quality(counts, complete),
         "issues": issues,
         "issues_truncated": sum(counts.values()) > len(issues),
         "stats": {

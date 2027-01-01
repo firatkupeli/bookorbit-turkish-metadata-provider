@@ -105,6 +105,7 @@ function activateBook(entry) {
   renderSearchResults(searchResults);
   if (entry.sourceReport) renderReport($('source-report'), entry.sourceReport);
   else $('source-report').replaceChildren(node('p', 'Yüklenen kitabı kontrol edebilirsin.', 'hint'));
+  renderSourceHealth();
   $('output-report').hidden = !prepared;
   if (prepared) showPreparedReport();
   updateFormat();
@@ -263,6 +264,7 @@ function resetEditor() {
   $('dropzone').hidden = false;
   $('book-preview').hidden = true;
   $('output-report').hidden = true;
+  renderSourceHealth();
   $('output-format').value = 'original';
   $('upgrade-epub3').checked = false;
   $('current-cover').hidden = true;

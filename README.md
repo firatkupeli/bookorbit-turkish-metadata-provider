@@ -5,7 +5,7 @@
 Kitabını yükle, baskısını bul, alanlarda **Koru / Kullan** seç ve düzenlenen
 EPUB veya Kobo KEPUB dosyanı indir. BookOrbit ile de çalışan bağımsız bir web editörü.
 
-**0.13.0 sürüm adayı.** Web editöründe Open Library araması, kopuk bölüm bağlantılarının onarımı ve toplu düzenlemede sıradaki kitaba geçiş. [Sürüm notları](docs/RELEASE-NOTES-0.13.0.md).
+**0.14.0 sürüm adayı.** Güncelleme durumu, EPUB Sağlığı, EPUBCheck ve gelişmiş dipnot onarımı. [Sürüm notları](docs/RELEASE-NOTES-0.14.0.md).
 
 ## Kurulum yapmadan dene
 
@@ -16,10 +16,10 @@ EPUB veya Kobo KEPUB dosyanı indir. BookOrbit ile de çalışan bağımsız bir
 Docker kurulu bilgisayarında terminali aç ve şu tek komutu çalıştır:
 
 ```sh
-docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.13.0
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
 ```
 
-**[Künye’yi aç](http://localhost:8080)** ve bir EPUB veya KEPUB seç. Docker imajı ilk çalıştırmada indirir. Web editörü için e-posta ayarları isteğe bağlıdır. 0.13.0 imajı, v0.13.0 etiketinin Publish container işlemi başarılı olduktan sonra indirilebilir. Yayın öncesinde aşağıdaki kaynaktan derleme yolunu kullan.
+**[Künye’yi aç](http://localhost:8080)** ve bir EPUB veya KEPUB seç. Docker imajı ilk çalıştırmada indirir. Web editörü için e-posta ayarları isteğe bağlıdır. 0.14.0 imajı, v0.14.0 etiketinin Publish container işlemi başarılı olduktan sonra indirilebilir. Yayın öncesinde aşağıdaki kaynaktan derleme yolunu kullan.
 
 **Otomatik arama.** Önce Kitapyurdu aranır. Eşleşme gelmezse Kitapseç denenir. Sonuçta kaynak ve varsa ISBN eşleşmesi görünür. İki kaynak da sonuç vermezse “Elle düzenlemeye devam et” ile kitabını tamamlayabilirsin. İndirilen kopyanın adı, örneğin `Sessiz Hasta-kunye.epub` olur.
 
@@ -27,10 +27,10 @@ docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tm
 
 ### Docker Compose ile
 
-0.13.0 etiketi ve imajı yayımlandıktan sonra yalnızca o sürümün Compose dosyasını indirip başlat:
+0.14.0 etiketi ve imajı yayımlandıktan sonra yalnızca o sürümün Compose dosyasını indirip başlat:
 
 ```sh
-curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.13.0/compose.quickstart.yaml
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
@@ -41,8 +41,8 @@ Adres yine [localhost:8080](http://localhost:8080). Bu iki kurulum yolundan biri
 Yayın öncesinde denemek veya kodu değiştirmek için kaynakları aç. Dockerfile'ın bulunduğu klasörde:
 
 ```sh
-docker build -t kunye:0.13.0-local .
-docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.13.0-local
+docker build -t kunye:0.14.0-local .
+docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.14.0-local
 ```
 
 [Yerel kurulumu aç](http://localhost:18095). Sağlık kontrolü için aynı adresin sonuna `/healthz` ekle.
@@ -60,6 +60,13 @@ Ortak üst şeritte seçili kitabın adı, kapağı, yazarı ve dosya adı gör�
 Kitabın mevcut etiketlerini gör, elle ekle/çıkar ve **Koru / Kullan** ile seç. Kaynaklardan yeni etiket getirilmez. Baskı seçince yalnız farklı alanlar görünür; **Tüm alanlar** ile aynı ve boş alanları da açabilirsin.
 
 **Onarmayı dene**, desteklenen XHTML hatalarını ve tek bir hedefi bulunan kopuk bölüm bağlantılarını çalışma kopyasında düzeltir. Onarımın ardından kalan bulguları inceleyebilir veya **Onarımı geri al** ile özgün dosyaya dönebilirsin. Özgün dosyan ve metaveri/kapak seçimlerin korunur.
+
+## EPUB Sağlığı
+
+**Düzenle → EPUB Sağlığı** bölümünde hızlı kontrolü ve teknik puanı görebilirsin.
+**Kitabı EPUBCheck ile denetle** çalışma kopyasının EPUB standardına uygunluğunu
+ayrıca kontrol eder. Docker imajı EPUBCheck 5.4.0 ve Java ile gelir. Büyük
+EPUB denetimleri için konteynere 512 MiB bellek ayır. [EPUB Sağlığı rehberi](docs/EPUB-HEALTH.md).
 
 ## Toplu kitap düzenleme
 
@@ -80,8 +87,8 @@ Yeni bir ortak Docker ağı kurulumu için:
 1. Yayın tamamlandığında iki yapılandırma dosyasını boş bir klasöre indir.
 
    ```sh
-   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.13.0/compose.yaml
-   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.13.0/.env.example
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/.env.example
    ```
 
 2. BookOrbit’in zaten kullandığı Docker ağının adını `.env` içine yaz:

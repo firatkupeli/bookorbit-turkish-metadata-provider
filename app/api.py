@@ -18,6 +18,7 @@ from app.delivery import Mailer, ReaderQueue
 from app.errors import ProviderError
 from app.http import SourceHttpClient
 from app.models import Book, SearchRequest, SearchResult
+from app.release_status import ReleaseStatus
 from app.service import ProviderService
 from app.sources.base import SourceRegistry
 from app.sources.binkitap import BinKitapSource
@@ -41,6 +42,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.settings = config
+        app.state.release_status = ReleaseStatus(__version__)
         app.state.reader_queue = ReaderQueue()
         app.state.mailer = Mailer(config)
         app.state.mail_sender = app.state.mailer.send

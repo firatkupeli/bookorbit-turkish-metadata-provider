@@ -18,6 +18,11 @@ const errors={unauthorized:'Erişim anahtarı gerekli veya yanlış. Bağlantı 
 Object.assign(errors,{"reader_storage_full":"Geçici dosya alanı dolu. Biraz sonra yeniden dene.","reader_expired": "Kod bulunamadı veya süresi doldu. Kobo’da yeni kod oluştur.", "reader_has_book": "Bu oturumda bir kitap zaten hazır. Kobo’da Yeni kod oluştur düğmesini kullan.", "reader_capacity": "Geçici aktarım alanı dolu. Biraz sonra yeniden dene.", "reader_disabled": "Kobo aktarımı sunucuda kapalı.", "delivery_rate_limited": "Gönderim sınırına ulaşıldı. Biraz sonra yeniden dene.", "mail_not_configured": "E-posta ayarları eksik veya gönderim kapalı.", "mail_unauthorized": "Gönderim anahtarı yanlış. Gmail şifreni bu alana yazma.", "mail_recipient_not_allowed": "Bu alıcı sunucunun izin verdiği adresler arasında değil.", "mail_busy": "Başka bir e-posta gönderiliyor. Biraz sonra yeniden dene.", "mail_auth_failed": "Gmail kimlik doğrulaması başarısız. Sunucu sahibi uygulama şifresini kontrol etmeli.", "mail_recipient_refused": "Posta sunucusu alıcıyı kabul etmedi.", "mail_delivery_unknown": "Gönderim sonucu doğrulanamadı. Tekrar göndermeden önce gelen kutunu kontrol et."});
 
 Object.assign(errors,{"mail_code_disabled": "Kodla gönderim bu sunucuda kapalı veya posta ayarları eksik.", "mail_code_expired": "Kodun süresi doldu. Bu dosya için yeni kod al.", "mail_code_invalid": "Kod hatalı. E-postandaki 6 haneli kodu kontrol et.", "mail_code_attempts": "Yanlış deneme sınırına ulaşıldı. Yeni kod al.", "mail_code_used": "Bu kod zaten kullanıldı. Başka kitap için yeni kod al.", "mail_code_binding_changed": "Adres veya gönderim bilgisi değişti. Yeni kod al.", "mail_code_file_changed": "Kitabın dosyası değişti. Bu dosya için yeni kod al.", "mail_code_unavailable": "Bu kod kullanılamıyor. Yeni kod al.", "mail_code_capacity": "Kod oturumları dolu. Biraz sonra yeniden dene."});
+Object.assign(errors,{
+  epubcheck_unavailable:'EPUBCheck bu kurulumda hazır değil. Künye’nin hızlı kontrolünü kullanabilirsin.',
+  epubcheck_timeout:'EPUBCheck zaman sınırına ulaştı.',
+  epubcheck_failed:'EPUBCheck raporu tamamlanamadı.'
+});
 
 function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
 let noticeTimer;
@@ -57,6 +62,23 @@ async function api(path,options={}){
   const response=await fetch(path,{...options,headers,credentials:'omit',cache:'no-store'});
   if(!response.ok){let body={};try{body=await response.json();}catch{}const delay=response.headers.get('retry-after');const error=new Error((body.message||errors[body.error]||'İşlem tamamlanamadı. Dosyayı ve kaynak erişimini kontrol et.')+(delay?` (${delay} saniye sonra yeniden deneyebilirsin.)`:''));error.code=body.error;error.retryAfter=Number(delay||0);throw error;}
   return response;
+}
+async function loadUpdateStatus(){
+  const indicator=$('update-status'),link=$('update-link');
+  try{
+    const data=await(await api('/web/update-status')).json();
+    if(data.state==='available'&&data.url?.startsWith('https://github.com/firatkupeli/bookorbit-turkish-metadata-provider/releases/tag/')){
+      indicator.textContent='Yeni sürüm var · '+data.version;
+      indicator.dataset.state='available';
+      link.href=data.url;
+      link.hidden=false;
+    }else{
+      const messages={current:'Güncelsin',preview:'Önizleme sürümü',pending:'Yayın hazırlanıyor'};
+      indicator.textContent=messages[data.state]||'Güncelleme kontrol edilemedi';
+    }
+  }catch{
+    indicator.textContent='Güncelleme kontrol edilemedi';
+  }
 }
 async function action(message,work){
   if(busy)return;busy=true;$('workspace').inert=true;$('action-bar').inert=true;renderState();status(message);
@@ -345,10 +367,49 @@ function updateFormat(){
   $('format-help').textContent=$('output-format').value==='kepub'?'Kobo KEPUB bu tarayıcıda hazırlanır. Mevcut KEPUB yeniden dönüştürülmez.':'EPUB veya mevcut KEPUB yapısı korunur.';
   $('upgrade-help').textContent=current?.epub_version.startsWith('3.')?'Bu kitap zaten EPUB 3.':$('upgrade-epub3').checked?'İçindekiler EPUB 3’e aktarılır; dosya indirilmeden kontrol edilir.':'İsteğe bağlı · Bölüm sırası ve kitap içeriği korunur.';renderState();
 }
+const reportGroups={archive:'Arşiv',structure:'Kitap yapısı',metadata:'Metaveri',navigation:'İçindekiler',links:'Bağlantılar',resources:'Görseller ve kaynaklar'};
+const severityLabels={fatal:'Kritik hata',error:'Hata',warning:'Uyarı',usage:'Kullanım',info:'Bilgi'};
+function reportIssues(issues,label,open,grouped=false){
+  const details=node('details'),summary=node('summary',label);
+  details.open=open;
+  details.append(summary);
+  const groups=new Map();
+  for(const issue of issues){
+    const key=grouped?issue.group:'';
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(issue);
+  }
+  for(const [group,items] of groups){
+    if(group)details.append(node('h5',reportGroups[group]||group));
+    const list=node('ul',undefined,'report-issues');
+    for(const issue of items){
+      const item=node('li');
+      item.append(node('span',[severityLabels[issue.severity],grouped?'':issue.code,issue.message].filter(Boolean).join(' · ')));
+      if(issue.file){
+        const location=issue.line&&issue.code!=='invalid_xml'?' · Satır '+issue.line+(issue.column?', sütun '+issue.column:''):'';
+        item.append(node('small',issue.file+location,'issue-file'));
+      }
+      list.append(item);
+    }
+    details.append(list);
+  }
+  return details;
+}
 function renderReport(target,report){
   target.replaceChildren();target.append(node('p',report.errors?`${report.errors} hata · ${report.warnings} uyarı`:report.warnings?`${report.warnings} uyarı`:'Denetlenen alanlarda sorun bulunmadı','report-badge '+(report.errors?'has-errors':report.warnings?'has-warnings':'is-clear')));
+  const quality=report.quality;
+  if(quality){
+    const scored=Number.isInteger(quality.score);
+    const score=node('div',undefined,'quality-score');
+    score.append(
+      node('strong',scored?'Teknik puan '+quality.score+'/100':'Teknik puan · Denetim kısmi'),
+      node('span',scored?'Hatalar −'+quality.error_deduction+' · Uyarılar −'+quality.warning_deduction:
+        'Kısmi denetimde puan hesaplanmaz.','hint')
+    );
+    target.append(score);
+  }
   const stats=report.stats;target.append(node('p',`${stats.files} dosya · ${stats.reading_order} okuma öğesi · ${stats.images} görsel · ${stats.checked_documents} belge denetlendi`,'report-stats'));
-  if(report.issues.length){const details=node('details'),summary=node('summary','Bulguları göster'),list=node('ul',undefined,'report-issues');details.open=report.errors>0;for(const issue of report.issues){const item=node('li');item.append(node('span',(issue.severity==='error'?'Hata: ':'Uyarı: ')+issue.message));if(issue.file)item.append(node('small',issue.file,'issue-file'));list.append(item);}details.append(summary,list);target.append(details);}
+  if(report.issues.length)target.append(reportIssues(report.issues,'Bulguları göster',report.errors>0,true));
   if(report.issues_truncated)target.append(node('p','İlk 100 bulgu gösteriliyor.','hint'));target.append(node('p',report.scope,'report-scope'));
 }
 
@@ -369,6 +430,7 @@ function showPreparedReport(){
   renderReport($('output-report'),prepared.data.report);
   $('output-report').prepend(node('h3','Hazırlanan dosyanın kontrolü'));
   $('output-report').hidden=false;
+  renderEpubCheck($('epubcheck-output'),prepared.epubcheck,'Hazırlanan dosya');
 }
 async function prepareBook(outputFormat){
   if(!file)throw new Error('Önce bir EPUB veya KEPUB seç.');
@@ -533,7 +595,7 @@ for(const id of ['output-format','upgrade-epub3'])$(id).addEventListener('change
 $('restore-original').addEventListener('click',()=>{
   if(!file||busy)return;for(const id of fields){Object.assign(choices[id],{use:false,manual:false,offered:false});setInput(id,original(id));}clearManualCover();coverCandidate='source';coverUsed=false;clearSelection();document.querySelectorAll('.result').forEach(el=>el.classList.remove('selected'));$('output-format').value='original';$('upgrade-epub3').checked=false;invalidate();updateFormat();status('İlk yüklenen bilgiler, kapak ve çıktı seçenekleri geri getirildi.');
 });
-$('check-book').addEventListener('click',()=>action('Kitabın çalışma kopyası kontrol ediliyor…',async()=>{if(!file)return;const form=new FormData();form.append('file',workingFile(),file.name);const data=await(await api('/web/epub/check',{method:'POST',body:form})).json();if(activeEntry)activeEntry.sourceReport=data.report;renderReport($('source-report'),data.report);status('Kitabın kontrol raporu hazır.');}));
 renderState();
 
 loadDelivery();
+loadUpdateStatus();

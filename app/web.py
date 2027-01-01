@@ -30,6 +30,7 @@ from app.epub import (
     kepub_filename,
 )
 from app.epub_check import inspect_book
+from app.epubcheck import validate_epub
 from app.errors import ProviderError
 from app.images import image_info
 from app.models import SearchRequest, SearchResult
@@ -229,6 +230,10 @@ def install_web(app, authorize):
 
     dependencies = [Depends(authorize), Depends(web_guard)]
 
+    @app.get("/web/update-status", dependencies=[Depends(web_guard)], include_in_schema=False)
+    async def update_status(request: Request):
+        return await request.app.state.release_status.get()
+
     @app.get(
         "/web/search",
         dependencies=dependencies,
@@ -343,7 +348,9 @@ def install_web(app, authorize):
 
     editor_dependencies = [*dependencies, Depends(editor_slot)]
 
-    async def process(request, writing=False, checking=False, repairing=False):
+    async def process(request, writing=False, checking=False, repairing=False, validating=False):
+        if validating and not request.app.state.settings.epubcheck_jar:
+            raise ProviderError("epubcheck_unavailable", 503)
         content, raw_options, input_name, manual_cover = await upload(request)
         try:
             options = ExportOptions.model_validate_json(raw_options) if writing else None
@@ -390,6 +397,8 @@ def install_web(app, authorize):
 
             def work():
                 with EpubDocument(content) as book:
+                    if validating:
+                        return validate_epub(content, book.entries, request.app.state.settings)
                     if repairing:
                         from app.epub_repair import repair_book
 
@@ -477,6 +486,10 @@ def install_web(app, authorize):
     @app.post("/web/epub/check", dependencies=editor_dependencies, include_in_schema=False)
     async def check(request: Request):
         return await process(request, checking=True)
+
+    @app.post("/web/epub/epubcheck", dependencies=editor_dependencies, include_in_schema=False)
+    async def epubcheck(request: Request):
+        return await process(request, validating=True)
 
     @app.post("/web/epub/export", dependencies=editor_dependencies, include_in_schema=False)
     async def export(request: Request):

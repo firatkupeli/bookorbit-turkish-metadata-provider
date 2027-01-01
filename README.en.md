@@ -5,17 +5,17 @@
 Upload a book, find its edition, choose **Keep / Use** for each field, then
 download an edited EPUB or Kobo KEPUB. Also works as a BookOrbit metadata provider.
 
-**0.13.0 release candidate.** Open Library search in the web editor, repairs for broken internal links, and improved navigation through a batch. [Release notes in Turkish](docs/RELEASE-NOTES-0.13.0.md).
+**0.14.0 release candidate.** Release status, EPUB Health, EPUBCheck and expanded footnote repairs. [Release notes in Turkish](docs/RELEASE-NOTES-0.14.0.md).
 
 ## Run the published image
 
 With Docker installed, run this command:
 
 ```sh
-docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.13.0
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
 ```
 
-**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.13.0 image is available after the v0.13.0 Publish container workflow succeeds. Before publication, build from source below.
+**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.14.0 image is available after the v0.14.0 Publish container workflow succeeds. Before publication, build from source below.
 
 **Automatic search.** Künye searches Kitapyurdu first, then tries Kitapseç if the first source fails or finds no matches. Each result shows its source and flags an exact ISBN match. If neither source returns a book, continue editing manually. Exports retain the uploaded name with a `-kunye` suffix, for example `My Book-kunye.kepub.epub`.
 
@@ -23,10 +23,10 @@ Select **Open Library** by itself or under **Tüm kaynaklar (All sources)** in t
 
 ### Docker Compose
 
-After the 0.13.0 tag and image are published, download just the Compose file and start it:
+After the 0.14.0 tag and image are published, download just the Compose file and start it:
 
 ```sh
-curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.13.0/compose.quickstart.yaml
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
@@ -37,8 +37,8 @@ Open [localhost:8080](http://localhost:8080). Choose one installation method. Th
 For development or testing before image publication, open a terminal in the source directory containing the Dockerfile:
 
 ```sh
-docker build -t kunye:0.13.0-local .
-docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 256m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.13.0-local
+docker build -t kunye:0.14.0-local .
+docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.14.0-local
 ```
 
 [Open the local build](http://localhost:18095). Append `/healthz` to check the service.
@@ -63,6 +63,13 @@ Read existing subject tags or add/remove them manually with Keep/Use. Source ada
 
 Choose **Onarmayı dene (Try repair)** to fix supported XHTML errors and broken links whose target appears once in the book. Repairs apply to a working copy. Review any remaining findings or choose **Onarımı geri al (Undo repair)** to return to the original.
 
+## EPUB Health
+
+Open **Edit → EPUB Health** for the quick check and technical score. Run
+**EPUBCheck** for a separate conformance report. The Docker image includes
+EPUBCheck 5.4.0 and Java. Allocate 512 MiB of container memory for large EPUB
+checks. [EPUB Health guide in Turkish](docs/EPUB-HEALTH.md).
+
 ## Batch editing
 
 Select several EPUB/KEPUB files, choose shared fields, then use **Seçilenlerin bilgilerini bul** to search sequentially. A single exact ISBN match can be prepared automatically; other editions wait for review. Covers stay unchanged until you explicitly choose to replace them.
@@ -81,8 +88,8 @@ For a new installation sharing BookOrbit’s Docker network:
 1. After publication, download the configuration into an empty directory.
 
    ```sh
-   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.13.0/compose.yaml
-   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.13.0/.env.example
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/.env.example
    ```
 
 2. Set `BOOKORBIT_NETWORK=YOUR_EXISTING_DOCKER_NETWORK`.

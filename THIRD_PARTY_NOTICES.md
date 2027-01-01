@@ -1681,3 +1681,14 @@ Pairing QR codes use the pinned Python qrcode package, distributed under the BSD
 license. Its installed distribution includes its license. No BookDrop application
 code is copied; the pairing workflow was studied as a design reference.
 [Upstream qrcode](https://pypi.org/project/qrcode/8.2/).
+
+## EPUBCheck and Java
+
+- [W3C EPUBCheck 5.4.0](https://github.com/w3c/epubcheck/releases/tag/v5.4.0).
+  The Docker image retains the distribution's license, dependencies and notices
+  in `/opt/epubcheck-5.4.0`.
+- [Eclipse Temurin 21.0.13.1+2](https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2).
+  The Docker image includes its unmodified JRE and legal notices under
+  `/opt/kunye-java`. The matching
+  [OpenJDK source archive](https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk-sources_21.0.13.1_2.tar.gz)
+  is available from the same release.

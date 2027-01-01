@@ -1,6 +1,6 @@
 services:
   turkish-metadata:
-    image: ${PROVIDER_IMAGE:-ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.13.0}
+    image: ${PROVIDER_IMAGE:-ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0}
     restart: unless-stopped
     init: true
     read_only: true
@@ -9,10 +9,10 @@ services:
       - no-new-privileges:true
     tmpfs:
       - /tmp:size=64m,mode=1777
-    mem_limit: 256m
+    mem_limit: 512m
     environment:
       AUTH_TOKEN: ${AUTH_TOKEN:-}
-      USER_AGENT: ${USER_AGENT:-BookOrbitTurkishMetadata/0.13.0}
+      USER_AGENT: ${USER_AGENT:-BookOrbitTurkishMetadata/0.14.0}
       SOURCE_INTERVAL_SECONDS: ${SOURCE_INTERVAL_SECONDS:-2}
       REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-5}
       DEADLINE_SECONDS: ${DEADLINE_SECONDS:-12}

@@ -1,5 +1,13 @@
 # Sürüm notları
 
+## 0.14.0
+
+- Güncelleme durumu, yeni sürümün hazır Docker imajını kontrol eder.
+- EPUB Sağlığı, gruplu bulguları ve hızlı denetime dayanan teknik puanı gösterir.
+- Docker imajı Java ve EPUBCheck 5.4.0 ile EPUB uygunluk raporu üretir.
+- Gelişmiş onarım tekil hedefi doğrulanan kopuk bağlantıları, dipnot dönüşlerini ve büyük/küçük harf farklılıklarını düzeltir. Önce ve sonra raporu karşılaştırılabilir.
+- Büyük EPUB denetimleri için Compose örnekleri 512 MiB bellek ayırır.
+
 ## 0.13.0 — NAS testinden geçen sürüm adayı
 
 - Künye web editörüne Open Library araması eklendi. Kaynak tek başına veya Tüm kaynaklar içinde seçilebilir.

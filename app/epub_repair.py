@@ -40,6 +40,9 @@ VOID = {
 XML_ENTITIES = {"amp", "lt", "gt", "apos", "quot"}
 START_TAG = re.compile(rb"<[^\s/>]+")
 ATTRIBUTE = re.compile(rb"""\s+([^\s=/>]+)\s*=\s*(["'])(.*?)\2""", re.S)
+LINK_INLINE = {"a", "b", "em", "i", "small", "span", "strong", "sub", "sup"}
+LINK_BLOCK = {"aside", "dd", "div", "dt", "li", "p"}
+LINK_CONTEXT = LINK_INLINE | LINK_BLOCK
 
 
 def repair_xhtml(book, raw):
@@ -144,11 +147,69 @@ def replace_link_values(raw, redirects):
     return b"".join(pieces), len(spans)
 
 
+def link_owner(element):
+    """Find a link's own ID or the ID of its immediate text block."""
+    for _ in range(5):
+        if element.namespaceURI != XHTML or element.localName not in LINK_CONTEXT:
+            break
+        ids = {element.getAttribute("id"), element.getAttributeNS(XML, "id")} - {""}
+        if len(ids) == 1:
+            return next(iter(ids))
+        if ids or element.localName in LINK_BLOCK:
+            break
+        element = element.parentNode
+    return None
+
+
+def link_target(path, href):
+    try:
+        return href_path(path, href) if not urlsplit(href).query else None
+    except PARSE_ERRORS:
+        return None
+
+
+def index_reciprocal_links(links, folded_ids):
+    """Index cross-file links whose endpoints can identify their own return links."""
+    index = {}
+    for path, hrefs in links.items():
+        outgoing = {}
+        for href, owners in hrefs.items():
+            for owner in owners - {None}:
+                outgoing[owner] = None if owner in outgoing else href
+        for href, owners in hrefs.items():
+            target = link_target(path, href)
+            if not target or not target[1]:
+                continue
+            matches = index.setdefault((path, *target), set())
+            for owner in owners:
+                unique = owner and folded_ids.get((path, owner.casefold())) == owner
+                matches.add(owner if unique and outgoing[owner] == href else None)
+    return index
+
+
+def reciprocal_target(index, source, target, broken_fragment):
+    if source == target:
+        return None
+    owners = index.get((source, target, broken_fragment), ())
+    if len(owners) != 1 or not (owner := next(iter(owners))):
+        return None
+    candidates = index.get((target, source, owner), ())
+    same_section = index.get((source, source, owner), ())
+    if broken_fragment in same_section:
+        # Repeated note IDs across chapters are common. The original ID and
+        # its unique return link must both be present in the source chapter.
+        return (source, broken_fragment) if len(same_section) == 1 and not candidates else None
+    if len(candidates) == 1 and (fragment := next(iter(candidates))):
+        return target, fragment
+    return None
+
+
 def repair_link_targets(book, replacements):
     if any(node.hasAttributeNS(XML, "base") for node in nodes(book.document)):
         return 0
     # A partial scan cannot establish that a destination is unique.
     pages, destinations, links = {}, {}, {}
+    folded_paths, folded_ids = {}, {}
     byte_budget, node_budget = 16 * 1024 * 1024, 250000
     for item in children(book.manifest, OPF, "item"):
         if item.getAttribute("media-type") not in ("application/xhtml+xml", "text/html"):
@@ -170,17 +231,21 @@ def repair_link_targets(book, replacements):
             if node_budget < 0:
                 return 0
             anchors = pages[path] = set()
-            hrefs = set()
+            folded_path = path.casefold()
+            folded_paths[folded_path] = None if folded_path in folded_paths else path
+            hrefs = {}
             custom_base = False
             for element in elements:
                 identifiers = {element.getAttribute("id"), element.getAttributeNS(XML, "id")}
                 if element.namespaceURI == XHTML and element.localName == "a":
                     identifiers.add(element.getAttribute("name"))
                     if href := element.getAttribute("href"):
-                        hrefs.add(href)
+                        hrefs.setdefault(href, set()).add(link_owner(element))
                 for identifier in identifiers - {""}:
                     destinations[identifier] = None if identifier in destinations else path
                     anchors.add(identifier)
+                    folded = (path, identifier.casefold())
+                    folded_ids[folded] = None if folded in folded_ids else identifier
                 custom_base |= element.hasAttributeNS(XML, "base") or (
                     element.namespaceURI == XHTML
                     and element.localName == "base"
@@ -194,23 +259,40 @@ def repair_link_targets(book, replacements):
             if document is not None:
                 document.unlink()
 
+    reciprocal = index_reciprocal_links(links, folded_ids)
     edits = 0
     for path, hrefs in links.items():
         if path not in replacements and len(replacements) >= 100:
             continue
         redirects = {}
         for href in hrefs:
-            try:
-                target = href_path(path, href) if not urlsplit(href).query else None
-            except PARSE_ERRORS:
-                continue
-            if not target:
+            if not (target := link_target(path, href)):
                 continue
             old_path, fragment = target
-            destination = destinations.get(fragment)
-            if destination and old_path in pages and fragment not in pages[old_path]:
-                prefix = "" if destination == path else relative_href(path, destination)
-                redirects[href] = prefix + "#" + quote(fragment, safe="")
+            destination = None
+            if old_path not in book.entries:
+                matched_path = folded_paths.get(old_path.casefold())
+                if matched_path and (
+                    not fragment or folded_ids.get((matched_path, fragment.casefold())) == fragment
+                ):
+                    destination = matched_path
+            elif old_path in pages and fragment and fragment not in pages[old_path]:
+                # Repair an exact (relocated) ID first, then an unambiguous case
+                # mismatch on the chapter the link already points to.
+                destination = destinations.get(fragment)
+                if not destination and fragment not in destinations:
+                    match = folded_ids.get((old_path, fragment.casefold()))
+                    if match:
+                        destination, fragment = old_path, match
+                if not destination and (
+                    match := reciprocal_target(reciprocal, path, old_path, fragment)
+                ):
+                    destination, fragment = match
+            if destination:
+                prefix = (
+                    "" if destination == path and fragment else relative_href(path, destination)
+                )
+                redirects[href] = prefix + ("#" + quote(fragment, safe="") if fragment else "")
         if redirects:
             raw = replacements[path] if path in replacements else book.read(path, MAX_XML)
             updated, count = replace_link_values(raw, redirects)
