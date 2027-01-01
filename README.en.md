@@ -215,14 +215,27 @@ project file. A restart alone does not load changed environment variables.
 - The default daily limit of 20 counts both code messages and book messages.
   Owner-key sending remains a separate optional feature.
 
-## Update and troubleshoot
+## Update
 
-After a release is published, update the image tag in your existing Compose file, keeping your network, IP and email settings. For the quick-start configuration, run:
+Once the new image is published, use your existing Compose file. For a pinned version such as `0.15.0`, set `image` to the version you want. If you use `PROVIDER_IMAGE` to select the image, update that value in `.env`. The `0.15` tag follows new `0.15.x` images as they are published.
+
+Run these commands from the project directory containing `compose.yaml` or `docker-compose.yml`.
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+If you selected a file with `-f` during setup, pass the same file when updating. The local quick-start example is below.
 
 ```sh
 docker compose -f compose.quickstart.yaml pull
 docker compose -f compose.quickstart.yaml up -d
 ```
+
+Keep your existing network, IP and email settings.
+
+## Troubleshooting
 
 | Symptom | First check |
 | --- | --- |

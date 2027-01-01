@@ -226,9 +226,18 @@ Yalnız yeniden başlatmak değişen ortam ayarlarını yüklemez.
 - Günlük sınır kod ve kitap postalarını birlikte sayar. Varsayılan 20.
   Yönetici anahtarıyla özel gönderim ayrı ve isteğe bağlıdır.
 
-## Güncelleme, durdurma ve sorun giderme
+## Güncelleme
 
-Hazır imajla kurduysan yeni sürüm yayımlandığında Compose dosyandaki imaj etiketini güncelle. Mevcut dosyanla çalıştır:
+Yeni sürüm yayımlandığında mevcut Compose dosyanı kullan. `0.15.0` gibi tam sürüm etiketi kullanıyorsan `image` alanındaki etiketi hedef sürüme güncelle. İmajı `PROVIDER_IMAGE` ile seçtiysen bu değeri `.env` dosyasında güncelle. `0.15` etiketi, yeni bir `0.15.x` imajı yayımlandığında aynı seri içinde ilerler.
+
+`compose.yaml` veya `docker-compose.yml` dosyasının bulunduğu proje klasöründe çalıştır.
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Kurulumda `-f` ile bir dosya seçtiysen güncellemede de aynı dosyayı ver. Yerel hızlı kurulum örneği aşağıda.
 
 ```sh
 docker compose -f compose.quickstart.yaml pull
@@ -236,6 +245,8 @@ docker compose -f compose.quickstart.yaml up -d
 ```
 
 Kendi ağ, IP ve e-posta ayarlarını koru.
+
+## Sorun giderme
 
 | Sorun | İlk kontrol |
 | --- | --- |
