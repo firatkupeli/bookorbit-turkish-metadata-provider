@@ -64,13 +64,13 @@
     },
     {
       "path": "README.en.md",
-      "sha256": "c8d9c6e2177ef0417cd95ec0c2a5fb197393864d10728f94b3985ef07ff79a91",
-      "bytes": 11872
+      "sha256": "9cab60642592edc54db012b70749da931d010448bbf61fbe33b05cce7e3ec0c6",
+      "bytes": 13341
     },
     {
       "path": "README.md",
-      "sha256": "9d944373a8762c9d5fcca1d587a987d15c92a2404eaca20e9aa7a7c3653c1869",
-      "bytes": 13245
+      "sha256": "00840784f7819be439799cf1514fdffc767106b124f1ec798d7a164818d146f9",
+      "bytes": 14782
     },
     {
       "path": "SECURITY.md",
@@ -336,6 +336,11 @@
       "path": "app/web_search.py",
       "sha256": "2d417c93830871749dc7b1f7969ee1d8630da53d9970a713a01a0649a8221dcd",
       "bytes": 5515
+    },
+    {
+      "path": "compose.bridge.yaml",
+      "sha256": "b38ebbcf50234f9c3d2b75064ca37ea77689ba5be546b4011aceb81fa72b7c72",
+      "bytes": 463
     },
     {
       "path": "compose.quickstart.yaml",
@@ -964,8 +969,8 @@
     },
     {
       "path": "tools/prepare_release.py",
-      "sha256": "54d78fc59a68a75eb7edbfbbe8e6b805ec057db87272d5d13bcd2b298d9dd928",
-      "bytes": 7409
+      "sha256": "95680cac2facd12566a4b8782e51997bcc727e495bf3ea78ce547771816b3b74",
+      "bytes": 7436
     },
     {
       "path": "tools/smoke_web.py",

@@ -32,6 +32,7 @@ ROOT_FILES = (
     "compose.yaml",
     "compose.synology.yaml",
     "compose.quickstart.yaml",
+    "compose.bridge.yaml",
     "main.py",
     "pyproject.toml",
     "requirements.txt",

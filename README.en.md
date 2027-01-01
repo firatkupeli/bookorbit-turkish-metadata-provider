@@ -15,22 +15,61 @@ With Docker installed, run this command:
 docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
 ```
 
-**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional. The 0.14.0 image is available after the v0.14.0 Publish container workflow succeeds. Before publication, build from source below.
+**[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional.
+
+For a NAS, follow the [Synology setup steps](#synology-container-manager).
 
 **Automatic search.** Künye searches Kitapyurdu first, then tries Kitapseç if the first source fails or finds no matches. Each result shows its source and flags an exact ISBN match. If neither source returns a book, continue editing manually. Exports retain the uploaded name with a `-kunye` suffix, for example `My Book-kunye.kepub.epub`.
 
 Select **Open Library** by itself or under **Tüm kaynaklar (All sources)** in the web editor. Batch searches flag editions with a different ISBN for review.
 
-### Docker Compose
+### Synology Container Manager
 
-After the 0.14.0 tag and image are published, download just the Compose file and start it:
+1. In **Container Manager → Project → Create**, name the project `kunye` and pick a new project folder.
+2. Select **Create docker-compose.yml** and paste this YAML.
+
+   ```yaml
+   services:
+     turkish-metadata:
+       image: ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
+       restart: unless-stopped
+       init: true
+       read_only: true
+       mem_limit: 512m
+       tmpfs:
+         - /tmp:rw,size=64m,mode=1777
+       cap_drop: [ALL]
+       security_opt:
+         - no-new-privileges:true
+       ports:
+         - "8080:8080"
+       # env_file:
+       #   - ./.env
+       logging:
+         driver: json-file
+         options:
+           max-size: "5m"
+           max-file: "2"
+   ```
+
+3. Click **Next**, finish setup, and start the project. From a device on the same network, open `http://NAS_ADDRESS:8080` and replace `NAS_ADDRESS` with your NAS’s existing IP address.
+
+Compose creates a bridge network for the project and downloads the published image. The web editor runs without `.env` or a BookOrbit installation. If port `8080` is already in use on the NAS, change the mapping to `"8088:8080"` and open port `8088` in your browser.
+
+On Linux and other Docker hosts, download [compose.bridge.yaml](compose.bridge.yaml) and run `docker compose -f compose.bridge.yaml up -d`. Open the web editor using the server’s LAN IP address.
+
+For Gmail or Kindle delivery, create a `.env` file in the project folder from the [example settings](.env.example). After configuring [Gmail](#gmail-and-one-time-email-codes), uncomment both `env_file` lines in the YAML and recreate the service.
+
+### Local Docker Compose setup
+
+For access from the computer running Docker, download the versioned Compose file and start it.
 
 ```sh
 curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
-Open [localhost:8080](http://localhost:8080). Choose one installation method. The default address is local to this computer. For another device, use your existing reverse proxy or configure the LAN binding with `KUNYE_BIND_IP` and `KUNYE_PORT` in your Compose `.env`.
+Open [localhost:8080](http://localhost:8080). To allow access from the LAN, use the bridge example above or set `KUNYE_BIND_IP` and `KUNYE_PORT` in the `.env` for this Compose file.
 
 ### Build from source
 
@@ -81,7 +120,7 @@ The queue lives in this tab unless you explicitly save it in this browser. Send 
 ## Connect BookOrbit
 
 **When updating an existing deployment, keep its Compose file, network, fixed
-IP, and saved provider URL.** The quick-start file does not replace a macvlan setup.
+IP, and saved provider URL.**
 
 For a new installation sharing BookOrbit’s Docker network:
 

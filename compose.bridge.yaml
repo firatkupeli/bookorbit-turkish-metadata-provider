@@ -1,0 +1,21 @@
+services:
+  turkish-metadata:
+    image: ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
+    restart: unless-stopped
+    init: true
+    read_only: true
+    mem_limit: 512m
+    tmpfs:
+      - /tmp:rw,size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "8080:8080"
+    # env_file:
+    #   - ./.env
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

@@ -19,22 +19,61 @@ Docker kurulu bilgisayarında terminali aç ve şu tek komutu çalıştır:
 docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
 ```
 
-**[Künye’yi aç](http://localhost:8080)** ve bir EPUB veya KEPUB seç. Docker imajı ilk çalıştırmada indirir. Web editörü için e-posta ayarları isteğe bağlıdır. 0.14.0 imajı, v0.14.0 etiketinin Publish container işlemi başarılı olduktan sonra indirilebilir. Yayın öncesinde aşağıdaki kaynaktan derleme yolunu kullan.
+**[Künye’yi aç](http://localhost:8080)** ve bir EPUB veya KEPUB seç. Docker imajı ilk çalıştırmada indirir. Web editörü için e-posta ayarları isteğe bağlıdır.
+
+NAS’a kuruyorsan [Synology kurulum adımlarına geç](#synology-container-manager-ile).
 
 **Otomatik arama.** Önce Kitapyurdu aranır. Eşleşme gelmezse Kitapseç denenir. Sonuçta kaynak ve varsa ISBN eşleşmesi görünür. İki kaynak da sonuç vermezse “Elle düzenlemeye devam et” ile kitabını tamamlayabilirsin. İndirilen kopyanın adı, örneğin `Sessiz Hasta-kunye.epub` olur.
 
 **Open Library**, web editöründe ayrı bir kaynak olarak veya **Tüm kaynaklar** içinde seçilebilir. Farklı ISBN'li baskılar toplu aramada kontrol bekler.
 
-### Docker Compose ile
+### Synology Container Manager ile
 
-0.14.0 etiketi ve imajı yayımlandıktan sonra yalnızca o sürümün Compose dosyasını indirip başlat:
+1. **Container Manager → Proje → Oluştur** ekranında `kunye` adını ver ve yeni bir proje klasörü seç.
+2. **docker-compose.yml dosyasını oluşturun** seçeneğini seçip aşağıdaki YAML’ı yapıştır.
+
+   ```yaml
+   services:
+     turkish-metadata:
+       image: ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
+       restart: unless-stopped
+       init: true
+       read_only: true
+       mem_limit: 512m
+       tmpfs:
+         - /tmp:rw,size=64m,mode=1777
+       cap_drop: [ALL]
+       security_opt:
+         - no-new-privileges:true
+       ports:
+         - "8080:8080"
+       # env_file:
+       #   - ./.env
+       logging:
+         driver: json-file
+         options:
+           max-size: "5m"
+           max-file: "2"
+   ```
+
+3. **İleri** ile kurulumu tamamla ve projeyi başlat. Aynı ağdaki bir cihazda `http://NAS_ADRESI:8080` adresini açıp `NAS_ADRESI` yerine NAS’ın mevcut IP adresini yaz.
+
+Compose proje için bir bridge ağı oluşturur ve hazır imajı indirir. Web editörünü açmak için `.env` veya BookOrbit kurulumu gerekmez. NAS’ta `8080` doluysa port eşlemesini örneğin `"8088:8080"` yap ve tarayıcıda `8088` kullan.
+
+Linux ve diğer Docker sunucularında da [compose.bridge.yaml](compose.bridge.yaml) dosyasını indirip `docker compose -f compose.bridge.yaml up -d` ile başlatabilirsin. Adreste sunucunun yerel IP’sini kullan.
+
+Gmail veya Kindle gönderimini kullanacaksan proje klasöründe [örnek ayarlardan](.env.example) bir `.env` oluştur. [Gmail ayarlarını](#gmail-ve-tek-kullanımlık-kodla-gönderim) ekledikten sonra YAML’daki iki `env_file` satırını yorumdan çıkar ve projeyi yeniden oluştur.
+
+### Yerel Docker Compose kurulumu
+
+Web editörünü Docker’ın çalıştığı bilgisayarda açmak için sürüme ait Compose dosyasını indir ve başlat.
 
 ```sh
 curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
-Adres yine [localhost:8080](http://localhost:8080). Bu iki kurulum yolundan birini seç. İlk kurulum aynı bilgisayardan erişime açıktır. Başka cihazlardan erişim için mevcut ters vekilini veya kendi LAN adresini kullan. Compose için `KUNYE_BIND_IP` ve `KUNYE_PORT` değerlerini `.env` içinde ayarlayabilirsin.
+Tarayıcıda [localhost:8080](http://localhost:8080) adresini aç. Yerel ağdan erişim için yukarıdaki bridge örneğini kullanabilir veya bu Compose dosyasının `.env` ayarlarında `KUNYE_BIND_IP` ve `KUNYE_PORT` değerlerini belirleyebilirsin.
 
 ### Kaynaktan derleme
 
@@ -79,8 +118,7 @@ Kuyruk bu sekmede tutulur. İsteğe bağlı **Çalışmayı kaydet** ile özgün
 ## BookOrbit’e bağlama
 
 **Çalışan kurulumunu güncelliyorsan mevcut Compose dosyanı, ağını, sabit IP’ni
-ve BookOrbit’te kayıtlı sağlayıcı adresini koru.** `compose.quickstart.yaml`,
-mevcut macvlan kurulumunun yerine konmaz.
+ve BookOrbit’te kayıtlı sağlayıcı adresini koru.**
 
 Yeni bir ortak Docker ağı kurulumu için:
 
