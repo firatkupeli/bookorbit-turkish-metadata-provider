@@ -94,9 +94,15 @@ export function packWork(model) {
     const current = currentBook(item.current);
     const file = current ? binary(item.file, 50 * 1024 * 1024) : new Blob([]);
     if (!file) throw invalid();
+    const contentEdits = (item.contentEdits ?? []).map(edit => {
+      const kind = enumValue(edit?.kind, ['repair','typography']);
+      const blob = binary(edit?.blob, 50 * 1024 * 1024);
+      if (!kind || !blob) throw invalid();
+      return {kind, blob, summary:text(edit.summary,1000)};
+    });
     return {id, file, fileName: text(item.fileName || item.file.name, 1000),
       repairFile:binary(item.repairFile,50 * 1024 * 1024),repairSummary:text(item.repairSummary,1000),skipped:Boolean(item.skipped),
-      current, editor: editor(item.editor), checked: Boolean(item.checked),
+      current, editor: editor(item.editor), checked: Boolean(item.checked), contentEdits,
       stage: enumValue(item.stage, ['ready','review','error','processing'], 'review') === 'processing' ? 'review' : item.stage || 'review',
       message: text(item.message, 2000)};
   });
@@ -104,7 +110,7 @@ export function packWork(model) {
   if (!Number.isFinite(savedAt)) throw invalid();
   return {schema: 3, savedAt, items,
     activeId: ids.has(model.activeId) ? model.activeId : null,
-    view: enumValue(model.view, ['books','edit','send'], 'books'),
+    view: enumValue(model.view, ['books','edit','health','send'], 'books'),
     target: enumValue(model.target, ['reader','email','kindle'], 'reader'),
     query: text(model.query, 1000), filter: enumValue(model.filter, ['all','ready','review','error'], 'all'),
     batch: {source: enumValue(model.batch?.source, SOURCE_NAMES, 'auto'),

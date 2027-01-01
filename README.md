@@ -5,7 +5,7 @@
 Kitabını yükle, baskısını bul, alanlarda **Koru / Kullan** seç ve düzenlenen
 EPUB veya Kobo KEPUB dosyanı indir. BookOrbit ile de çalışan bağımsız bir web editörü.
 
-**0.14.0 sürüm adayı.** Güncelleme durumu, EPUB Sağlığı, EPUBCheck ve gelişmiş dipnot onarımı. [Sürüm notları](docs/RELEASE-NOTES-0.14.0.md).
+**0.15.0 sürüm adayı.** Okuyucu profilleriyle sayfalı kitap önizlemesi, ayrı Sağlık sekmesi ve Türkçe tipografi. [Sürüm notları](docs/RELEASE-NOTES-0.15.0.md)
 
 ## Kurulum yapmadan dene
 
@@ -16,7 +16,7 @@ EPUB veya Kobo KEPUB dosyanı indir. BookOrbit ile de çalışan bağımsız bir
 Docker kurulu bilgisayarında terminali aç ve şu tek komutu çalıştır:
 
 ```sh
-docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.15.0
 ```
 
 **[Künye’yi aç](http://localhost:8080)** ve bir EPUB veya KEPUB seç. Docker imajı ilk çalıştırmada indirir. Web editörü için e-posta ayarları isteğe bağlıdır.
@@ -35,7 +35,7 @@ NAS’a kuruyorsan [Synology kurulum adımlarına geç](#synology-container-mana
    ```yaml
    services:
      turkish-metadata:
-       image: ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
+       image: ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.15.0
        restart: unless-stopped
        init: true
        read_only: true
@@ -69,7 +69,7 @@ Gmail veya Kindle gönderimini kullanacaksan proje klasöründe [örnek ayarlard
 Web editörünü Docker’ın çalıştığı bilgisayarda açmak için sürüme ait Compose dosyasını indir ve başlat.
 
 ```sh
-curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/compose.quickstart.yaml
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.15.0/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
@@ -80,8 +80,8 @@ Tarayıcıda [localhost:8080](http://localhost:8080) adresini aç. Yerel ağdan 
 Yayın öncesinde denemek veya kodu değiştirmek için kaynakları aç. Dockerfile'ın bulunduğu klasörde:
 
 ```sh
-docker build -t kunye:0.14.0-local .
-docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.14.0-local
+docker build -t kunye:0.15.0-local .
+docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.15.0-local
 ```
 
 [Yerel kurulumu aç](http://localhost:18095). Sağlık kontrolü için aynı adresin sonuna `/healthz` ekle.
@@ -125,8 +125,8 @@ Yeni bir ortak Docker ağı kurulumu için:
 1. Yayın tamamlandığında iki yapılandırma dosyasını boş bir klasöre indir.
 
    ```sh
-   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/compose.yaml
-   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/.env.example
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.15.0/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.15.0/.env.example
    ```
 
 2. BookOrbit’in zaten kullandığı Docker ağının adını `.env` içine yaz:

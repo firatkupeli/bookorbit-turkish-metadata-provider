@@ -1,6 +1,6 @@
 {
   "project": "bookorbit-turkish-metadata-provider",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "files": [
     {
       "path": ".dockerignore",
@@ -9,12 +9,12 @@
     },
     {
       "path": ".env.example",
-      "sha256": "fad83e798148b1a716e81f52dc52fb08ab40210c0b1f9773f2a56d0b364492c5",
+      "sha256": "14e87f7d5be37629f44e73e433bc4fdcd597737e81eedebcb1061ce65ea88907",
       "bytes": 1192
     },
     {
       "path": ".env.synology.example",
-      "sha256": "852d09b1ce0db86b07b24d37d2e3360627e18e7e471fd94343402f4444ff09e6",
+      "sha256": "5fd080bde39434e6b7d92f2bcf2e5e7e8a389ab6a5d87572bfab7163ca84cb05",
       "bytes": 1166
     },
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "0506fb07bf1069fe723649dabc21786a42703a52d8419d8b0f48e7c7d5a07e6a",
-      "bytes": 18398
+      "sha256": "6b198a0f334f27ab9151f386f25f2d0259d4ea83cf6e2a718a3855260b78776f",
+      "bytes": 18822
     },
     {
       "path": "CONTRIBUTING.md",
@@ -64,13 +64,13 @@
     },
     {
       "path": "README.en.md",
-      "sha256": "9cab60642592edc54db012b70749da931d010448bbf61fbe33b05cce7e3ec0c6",
-      "bytes": 13341
+      "sha256": "9220c16cdef2c108c97b1e5668f0200824d301a0047b43c68fd70e20cf8dcd1b",
+      "bytes": 13361
     },
     {
       "path": "README.md",
-      "sha256": "00840784f7819be439799cf1514fdffc767106b124f1ec798d7a164818d146f9",
-      "bytes": 14782
+      "sha256": "1a0746ce9fe648278790bf881726a193d6ec5d00962ee2f90c8d1f012b5e4bea",
+      "bytes": 14797
     },
     {
       "path": "SECURITY.md",
@@ -84,7 +84,7 @@
     },
     {
       "path": "app/__init__.py",
-      "sha256": "115921910e016e4c7dda35ee0a6b76fc90e3404c609ebab67777814083fd500a",
+      "sha256": "c06220c483517dc20aca4d0b8c86dcf5417d530b9c97209066ffdac53533c0dc",
       "bytes": 23
     },
     {
@@ -119,13 +119,18 @@
     },
     {
       "path": "app/epub_check.py",
-      "sha256": "dd3cf8ceb1f8b02c907156eed93d0317c1a0af5904c91de1595d8692fc89f174",
-      "bytes": 11661
+      "sha256": "eadcdf38116f307daa529f11b49ecca0cb4aebe219a1e29054503ad24ec371ff",
+      "bytes": 13160
+    },
+    {
+      "path": "app/epub_preview.py",
+      "sha256": "bfc17059480cd77282a48d7d8bc0acb0cc3c0b62bfc858df9de3811d4f3efc72",
+      "bytes": 4726
     },
     {
       "path": "app/epub_repair.py",
-      "sha256": "98418abbfcbf5ee3333c74fddb47abb9cfef7baa855aafcc58c4cdc5d1fa4ada",
-      "bytes": 14308
+      "sha256": "771c1e193b261a2997fd69f97ba689f6270a8f1c34be5759c21035ca13fd591c",
+      "bytes": 13461
     },
     {
       "path": "app/epub_series.py",
@@ -134,8 +139,13 @@
     },
     {
       "path": "app/epub_structure.py",
-      "sha256": "d0dda2ace38589624896821f08e95f82917806e6a5ea8a21821e35aec80585a8",
-      "bytes": 9436
+      "sha256": "216cf390602e1aafcff17372bae9923a32f83f74f896665b77550ee74507a306",
+      "bytes": 10578
+    },
+    {
+      "path": "app/epub_typography.py",
+      "sha256": "5a05b25982c5d7e3e6be21313a2b80394712b3452f813b11074a988256aa6cb9",
+      "bytes": 9232
     },
     {
       "path": "app/epub_upgrade.py",
@@ -219,8 +229,8 @@
     },
     {
       "path": "app/static/app.js",
-      "sha256": "fd9361521e7148f650ac5d5298f46a7f3323565cbf507e977ff96490504eaf4f",
-      "bytes": 48117
+      "sha256": "7a5dc230af2726cb3e8f5456093a7f5d9f6d7f1e4a17443116a1adb9f05f87bd",
+      "bytes": 46888
     },
     {
       "path": "app/static/appearance.js",
@@ -234,8 +244,8 @@
     },
     {
       "path": "app/static/index.html",
-      "sha256": "356a91eb3caa4d749ebc93d98cad484cc1b325899c24d939bbbece070992db78",
-      "bytes": 22746
+      "sha256": "e0db54a68979c02d2d91985ac026afb33ed7f41e5dffc818fc9b6240a0f94f06",
+      "bytes": 28335
     },
     {
       "path": "app/static/kepub.js",
@@ -244,8 +254,13 @@
     },
     {
       "path": "app/static/queue.js",
-      "sha256": "65765425d12fd7ec0ea730be4c7662d7089361db38dc0f3a7bdcce966720381f",
-      "bytes": 28577
+      "sha256": "0985120df8a903cc83b120e38c5d529fe50782e73806df63239aa9d7e9ac87ec",
+      "bytes": 28796
+    },
+    {
+      "path": "app/static/reader-preview.js",
+      "sha256": "2bb8a45b23ab375642d5e7fa77f2b99325a0dbd0f210ee6a624ae6b2f68d7e7d",
+      "bytes": 9214
     },
     {
       "path": "app/static/receive.css",
@@ -264,13 +279,13 @@
     },
     {
       "path": "app/static/repair.js",
-      "sha256": "7bf12565ee639de38abbe38db5427cc870d38f923e9fbefbed0db8a7ae33123b",
-      "bytes": 5981
+      "sha256": "ff7371f88bdc5132ee0e16a3e80a194fa729a716114b37e1096f302b96a7273c",
+      "bytes": 17228
     },
     {
       "path": "app/static/style.css",
-      "sha256": "793edbf3a5003e2cc2a6e9ec172b97c12f70675d47ca127da5e7e841699bebc0",
-      "bytes": 41560
+      "sha256": "947e3e5ca323fd2f7fe4516fa31c997e08c9c60afa5f057910c1b1dd3779d2c5",
+      "bytes": 53562
     },
     {
       "path": "app/static/vendor/kepubify/LICENSE",
@@ -309,8 +324,8 @@
     },
     {
       "path": "app/static/work-store.js",
-      "sha256": "2fe6273bdfb93b88aed6709473a8dfc9cc1439166e1d41aaf2ed51ef855f685b",
-      "bytes": 8148
+      "sha256": "5f4a2e2efc50802e903fdaf9ef9027a375f8fa3eb81e3b84c5448a9178341b67",
+      "bytes": 8471
     },
     {
       "path": "app/static/work.js",
@@ -329,8 +344,8 @@
     },
     {
       "path": "app/web.py",
-      "sha256": "7746b28b781e4ad215253d3548c2566ee06b1ebf9b96187e9d50a2a8a9ce9fa5",
-      "bytes": 20996
+      "sha256": "f049cc1e3c7df946e58a1c20d030fcd9cf1bc6b70554758e706bc354a6ccd709",
+      "bytes": 23273
     },
     {
       "path": "app/web_search.py",
@@ -339,22 +354,22 @@
     },
     {
       "path": "compose.bridge.yaml",
-      "sha256": "b38ebbcf50234f9c3d2b75064ca37ea77689ba5be546b4011aceb81fa72b7c72",
+      "sha256": "9c4ebfb49b424b52e21482d4ed92ee19c1cd4439bea53aecdafdf068f773a5f5",
       "bytes": 463
     },
     {
       "path": "compose.quickstart.yaml",
-      "sha256": "def45042a78b85546ebf9307573c728632eacb84a960c1ee044fd6b86585650c",
+      "sha256": "21aae77cb79425faa001136e8c3ba8f1e0495e9b0fe911d7ccb8293008d5dc5e",
       "bytes": 1575
     },
     {
       "path": "compose.synology.yaml",
-      "sha256": "90cca2e217c04f1c776b8b1c6a50ef054c7fbc91852db69a6bffccf6dfc75a25",
+      "sha256": "a70a6b829971579125ccb0bce256200032d48bc6fd721d069c2408450c25a640",
       "bytes": 1845
     },
     {
       "path": "compose.yaml",
-      "sha256": "2cec9b77dc2a095103316563fdcb8b832f0e3cf708af41fbb914f8c552811fc3",
+      "sha256": "30e8fc5696bc4711e4dd8ab7551ee72b23bcd3502d8fc08ac299a0b54450d948",
       "bytes": 1698
     },
     {
@@ -374,8 +389,8 @@
     },
     {
       "path": "docs/EPUB-HEALTH.md",
-      "sha256": "eed17ecf41c8de058424e26c9e4a3f36b082b45ab9faab1ae62f047333ba8cff",
-      "bytes": 2042
+      "sha256": "5ccf002b8a51335c5241df05ab1cb2eadfd4964978ea661fb28c604f4c5c8f70",
+      "bytes": 3136
     },
     {
       "path": "docs/KITAPSEC-0.4.1.md",
@@ -458,6 +473,11 @@
       "bytes": 841
     },
     {
+      "path": "docs/RELEASE-NOTES-0.15.0.md",
+      "sha256": "87f01f28517c861842c62dc17efdbaccbeb95ee4fa0dd2e33cc47b03074143c0",
+      "bytes": 1175
+    },
+    {
       "path": "docs/RELEASE-NOTES-0.4.0.md",
       "sha256": "5d482a4d59472432d8222c07eeea874bfaafb7018a4ab76d25d703988c80f46a",
       "bytes": 2615
@@ -519,7 +539,7 @@
     },
     {
       "path": "docs/SYNOLOGY.md",
-      "sha256": "199b055e0dd90f7f6d8fc39948243a0820437c9a61790454147046a916501873",
+      "sha256": "2f03c91701393b0b4e68d39a9c3abcf8ebed34c7528b425b8d8ee7eca21e49e0",
       "bytes": 7036
     },
     {
@@ -729,7 +749,7 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "73351876fb0ed6d64bb9d32b8b63ed35ad2079fe45b25c48762702dd33da4326",
+      "sha256": "cd410920c4ada2293b0a1c50e01c0e04e9138e63080fd8d6ffff63bafd61ad76",
       "bytes": 814
     },
     {
@@ -799,13 +819,13 @@
     },
     {
       "path": "tests/preview_delivery_app.py",
-      "sha256": "e42332c6d7dc34900c8d719f22deb048ce18eef8db6975b1078285beffd608f6",
-      "bytes": 5290
+      "sha256": "32703bf2b58afcfadeb6e47ffa6f73f50aa8c8c4fb3cedd0bd6e1e2d549797a0",
+      "bytes": 5720
     },
     {
       "path": "tests/preview_demo.js",
-      "sha256": "4d8b3c590adf6759d13f8379e86535cd36647da32453a52046744227cb3be1c5",
-      "bytes": 3153
+      "sha256": "4f5f2adcfe9a21973d9125d6304fe48cd96234e55c296c1addd6ab8c592bd0c8",
+      "bytes": 3445
     },
     {
       "path": "tests/test_alternative_editions.py",
@@ -844,13 +864,18 @@
     },
     {
       "path": "tests/test_epub_check.py",
-      "sha256": "3977fdbaa36590db8c8084c63fa014e9c150e49304de6614b465a781d9d3f102",
-      "bytes": 4818
+      "sha256": "8ec879e8494d27662d1fc462f81cc6e955f1287331e1bec282049deb46eb5fed",
+      "bytes": 5407
     },
     {
       "path": "tests/test_epub_editor.py",
       "sha256": "331f0966831979e4f7cce818e425d297e749ff0b8de686b41764c97d37f9d608",
       "bytes": 25516
+    },
+    {
+      "path": "tests/test_epub_preview.py",
+      "sha256": "3094fbe9e848316c31850c8d94a33a1e4157edfd625993005714c05646174142",
+      "bytes": 1758
     },
     {
       "path": "tests/test_epub_repair.py",
@@ -861,6 +886,11 @@
       "path": "tests/test_epub_tags.py",
       "sha256": "a43109f0bc63f6dd49da89e53b10f71011774f477eeaedca044871e07ca6a302",
       "bytes": 4682
+    },
+    {
+      "path": "tests/test_epub_typography.py",
+      "sha256": "d6af1053c9a7e62c837e1228baa208989b2fbbfd24677db755adeb70d92f7830",
+      "bytes": 4159
     },
     {
       "path": "tests/test_epub_upgrade.py",
@@ -974,13 +1004,13 @@
     },
     {
       "path": "tools/smoke_web.py",
-      "sha256": "849e61cd6f8bbfe8c6579d05bc7c9ebc4b540aa648cabfdc53a0d02c4f295962",
-      "bytes": 4246
+      "sha256": "3c386dff8d3c1b48107e05893a6483d1fec2ed20aa8272b06f84e8eab8f82eb5",
+      "bytes": 4489
     },
     {
       "path": "tools/test_batch_editor.mjs",
-      "sha256": "9b9ee0c9f3cfa05ad39f7a3509a6cc2160601896d7bbb8985e0a0c99d7f4e40b",
-      "bytes": 32912
+      "sha256": "5b05f0d41aa09ec5db2fcc3bb93a3f72a7f3118b21c47f50a35acf735df27ae3",
+      "bytes": 33104
     },
     {
       "path": "tools/test_editor_dates.mjs",
@@ -994,7 +1024,7 @@
     },
     {
       "path": "uv.lock",
-      "sha256": "b2f88bc6742ec6a56ef3116b7abb58073d62224c05f7d189ff888da0f1a091af",
+      "sha256": "56fb46590f0637d03fc4e88d493f2cf225f94af20373a6c184ed3cea4e8a3f47",
       "bytes": 104029
     }
   ]

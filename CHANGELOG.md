@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## 0.15.0
+
+- Sayfalı kitap önizlemesi Genel, Kobo ve Kindle profillerini, ayarlanabilir yazı boyutunu ve sayfa temasını destekler.
+- Sağlık sekmesi çalışma kopyasının ve hazırlanan çıktının teknik raporlarını, onarımı ve EPUBCheck’i bir araya getirir.
+- Türkçe tipografi, seçilebilir önce–sonra önerileri ve geri alma sunar. Olası OCR bölünmeleri ve sayfa numaraları incelemeye ayrılır.
+
 ## 0.14.0
 
 - Güncelleme durumu, yeni sürümün hazır Docker imajını kontrol eder.

@@ -5,14 +5,14 @@
 Upload a book, find its edition, choose **Keep / Use** for each field, then
 download an edited EPUB or Kobo KEPUB. Also works as a BookOrbit metadata provider.
 
-**0.14.0 release candidate.** Release status, EPUB Health, EPUBCheck and expanded footnote repairs. [Release notes in Turkish](docs/RELEASE-NOTES-0.14.0.md).
+**0.15.0 release candidate.** Paginated reader profiles, a dedicated Book Health tab and Turkish typography suggestions. [Release notes in Turkish](docs/RELEASE-NOTES-0.15.0.md)
 
 ## Run the published image
 
 With Docker installed, run this command:
 
 ```sh
-docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
+docker run -d --name kunye -p 127.0.0.1:8080:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.15.0
 ```
 
 **[Open Künye](http://localhost:8080)** and select an EPUB or KEPUB. Docker downloads the image on first use. Email settings are optional.
@@ -31,7 +31,7 @@ Select **Open Library** by itself or under **Tüm kaynaklar (All sources)** in t
    ```yaml
    services:
      turkish-metadata:
-       image: ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
+       image: ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.15.0
        restart: unless-stopped
        init: true
        read_only: true
@@ -65,7 +65,7 @@ For Gmail or Kindle delivery, create a `.env` file in the project folder from th
 For access from the computer running Docker, download the versioned Compose file and start it.
 
 ```sh
-curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/compose.quickstart.yaml
+curl -fSLo compose.quickstart.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.15.0/compose.quickstart.yaml
 docker compose -f compose.quickstart.yaml up -d
 ```
 
@@ -76,8 +76,8 @@ Open [localhost:8080](http://localhost:8080). To allow access from the LAN, use 
 For development or testing before image publication, open a terminal in the source directory containing the Dockerfile:
 
 ```sh
-docker build -t kunye:0.14.0-local .
-docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.14.0-local
+docker build -t kunye:0.15.0-local .
+docker run -d --name kunye-local -p 127.0.0.1:18095:8080 --init --read-only --tmpfs /tmp:rw,size=64m,mode=1777 --memory 512m --cap-drop ALL --security-opt no-new-privileges:true kunye:0.15.0-local
 ```
 
 [Open the local build](http://localhost:18095). Append `/healthz` to check the service.
@@ -127,8 +127,8 @@ For a new installation sharing BookOrbit’s Docker network:
 1. After publication, download the configuration into an empty directory.
 
    ```sh
-   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/compose.yaml
-   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.14.0/.env.example
+   curl -fSLo compose.yaml https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.15.0/compose.yaml
+   curl -fSLo .env https://raw.githubusercontent.com/firatkupeli/bookorbit-turkish-metadata-provider/v0.15.0/.env.example
    ```
 
 2. Set `BOOKORBIT_NETWORK=YOUR_EXISTING_DOCKER_NETWORK`.

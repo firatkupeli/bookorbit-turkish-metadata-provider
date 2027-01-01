@@ -42,6 +42,17 @@ def test_missing_images_and_anchor_targets_are_reported(replacement, code):
     )
     result = report(repack(files))
     assert any(issue["code"] == code for issue in result["issues"])
+    group = "links" if code == "broken_anchor" else "resources"
+    assert result["groups"][group]["errors"] == 1
+
+
+def test_group_totals_cover_issues_beyond_the_detail_limit():
+    files = contents(sample_epub(duplicate_cover=False))
+    broken = b"".join(f'<p><a href="#missing-{i}">Not</a></p>'.encode() for i in range(104))
+    files["OPS/chapter.xhtml"] = files["OPS/chapter.xhtml"].replace(b"</body>", broken + b"</body>")
+    result = report(repack(files))
+    assert len(result["issues"]) == 100 and result["issues_truncated"]
+    assert result["groups"]["links"]["errors"] == 104
 
 
 def test_css_background_image_is_checked():

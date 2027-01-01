@@ -14,6 +14,11 @@ async function loadDemoBatch(){
 }
 document.getElementById('demo-load').addEventListener('click',loadDemo);
 document.getElementById('demo-batch').addEventListener('click',loadDemoBatch);
+document.getElementById('demo-typography').addEventListener('click',async()=>{
+  const response=await fetch('/preview/sample.epub?kind=typography');
+  await addBooks([new File([await response.blob()],'Turkce-tipografi.epub',{type:'application/epub+zip'})]);
+  selectEditorView('health');
+});
 document.getElementById('demo-edition').addEventListener('click',async()=>{
   const response=await fetch('/preview/sample.epub?kind=edition');
   await addBooks([new File([await response.blob()],'Farkli-baski.epub',{type:'application/epub+zip'})]);

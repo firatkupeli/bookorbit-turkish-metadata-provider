@@ -4,7 +4,7 @@ import asyncio
 import hashlib
 import zipfile
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 from urllib.parse import quote, urlsplit
 from xml.etree.ElementTree import ParseError
 from xml.parsers.expat import ExpatError
@@ -12,7 +12,7 @@ from xml.parsers.expat import ExpatError
 from defusedxml.common import DefusedXmlException
 from fastapi import Depends, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
@@ -30,6 +30,8 @@ from app.epub import (
     kepub_filename,
 )
 from app.epub_check import inspect_book
+from app.epub_preview import read_preview
+from app.epub_typography import MAX_FINDINGS, apply_typography, scan_typography, typography_report
 from app.epubcheck import validate_epub
 from app.errors import ProviderError
 from app.images import image_info
@@ -111,6 +113,14 @@ class ExportOptions(BaseModel):
     )
     upgrade_epub3: StrictBool = False
     expected_cover_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
+class TypographySelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revision: str = Field(pattern=r"^[a-f0-9]{64}$")
+    selected: list[Annotated[StrictInt, Field(ge=1, le=MAX_FINDINGS)]] = Field(
+        min_length=1, max_length=MAX_FINDINGS
+    )
 
 
 async def upload(request, cover_only=False):
@@ -295,6 +305,7 @@ def install_web(app, authorize):
             "work.js",
             "work-store.js",
             "repair.js",
+            "reader-preview.js",
             "zip.js",
             "kepub.js",
             "style.css",
@@ -348,7 +359,9 @@ def install_web(app, authorize):
 
     editor_dependencies = [*dependencies, Depends(editor_slot)]
 
-    async def process(request, writing=False, checking=False, repairing=False, validating=False):
+    async def process(
+        request, writing=False, checking=False, repairing=False, validating=False, previewing=False
+    ):
         if validating and not request.app.state.settings.epubcheck_jar:
             raise ProviderError("epubcheck_unavailable", 503)
         content, raw_options, input_name, manual_cover = await upload(request)
@@ -397,6 +410,8 @@ def install_web(app, authorize):
 
             def work():
                 with EpubDocument(content) as book:
+                    if previewing:
+                        return read_preview(book)
                     if validating:
                         return validate_epub(content, book.entries, request.app.state.settings)
                     if repairing:
@@ -483,6 +498,10 @@ def install_web(app, authorize):
     async def read(request: Request):
         return await process(request)
 
+    @app.post("/web/epub/preview", dependencies=editor_dependencies, include_in_schema=False)
+    async def preview(request: Request):
+        return await process(request, previewing=True)
+
     @app.post("/web/epub/check", dependencies=editor_dependencies, include_in_schema=False)
     async def check(request: Request):
         return await process(request, checking=True)
@@ -498,5 +517,35 @@ def install_web(app, authorize):
     @app.post("/web/epub/repair", dependencies=editor_dependencies, include_in_schema=False)
     async def repair(request: Request):
         return await process(request, repairing=True)
+
+    @app.post("/web/epub/typography", dependencies=editor_dependencies, include_in_schema=False)
+    async def typography(request: Request):
+        content, raw_selection, _, cover = await upload(request)
+        if cover is not None:
+            raise EpubError("Tipografi taraması yalnızca kitap dosyasını kabul eder.")
+        try:
+            selection = (
+                TypographySelection.model_validate_json(raw_selection) if raw_selection else None
+            )
+        except ValidationError:
+            raise EpubError("Tipografi seçimi geçersiz. Önerileri yeniden tara.") from None
+
+        def work():
+            revision = hashlib.sha256(content).hexdigest()
+            if selection and selection.revision != revision:
+                raise EpubError("Çalışma kopyası değişti. Tipografi önerilerini yeniden tara.")
+            with EpubDocument(content) as book:
+                findings, stats = scan_typography(book)
+                if selection:
+                    return apply_typography(book, findings, selection.selected)
+                return typography_report(findings, stats, revision)
+
+        try:
+            result = await run_in_threadpool(work)
+        except (zipfile.BadZipFile, zipfile.LargeZipFile, KeyError, OSError, UnicodeError):
+            raise EpubError("EPUB tipografi taraması için okunamadı.") from None
+        if selection:
+            return Response(result, media_type="application/epub+zip")
+        return JSONResponse(result)
 
     install_delivery(app, authorize, web_guard, upload, STATIC, lock)

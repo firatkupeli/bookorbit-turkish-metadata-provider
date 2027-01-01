@@ -1,6 +1,7 @@
 'use strict';
 
 const books = [];
+const editorViews = ['books', 'edit', 'health', 'send'];
 let activeEntry = null;
 let batchRunning = false;
 let batchStopped = false;
@@ -104,9 +105,9 @@ function activateBook(entry) {
   renderMatch();
   renderSearchResults(searchResults);
   if (entry.sourceReport) renderReport($('source-report'), entry.sourceReport);
-  else $('source-report').replaceChildren(node('p', 'Yüklenen kitabı kontrol edebilirsin.', 'hint'));
+  else $('source-report').replaceChildren(node('p', 'Raporu görmek için kitabı kontrol et.', 'hint'));
   renderSourceHealth();
-  $('output-report').hidden = !prepared;
+  renderHealthTarget('source');
   if (prepared) showPreparedReport();
   updateFormat();
 }
@@ -218,7 +219,7 @@ function renderBookContext() {
   const index = valid.indexOf(activeEntry);
   $('books-count').textContent = books.length ? '(' + books.length + ')' : '';
   $('selected-book-context').hidden = !file;
-  for (const view of ['edit', 'send']) $('tab-' + view).disabled = !file;
+  for (const view of editorViews.slice(1)) $('tab-' + view).disabled = !file;
   if (file) {
     const data = metadata();
     $('book-title').textContent = data.title || file.name;
@@ -235,6 +236,7 @@ function renderBookContext() {
   $('context-next').disabled = busy || index < 0 || index >= valid.length - 1;
   $('context-edit').hidden = editorView !== 'books';
   $('context-edit').disabled = busy || !file;
+  $('open-reader-preview').disabled = busy || !file;
 }
 
 function navigateBook(direction) {
@@ -263,7 +265,6 @@ function resetEditor() {
   $('metadata-fields').disabled = true;
   $('dropzone').hidden = false;
   $('book-preview').hidden = true;
-  $('output-report').hidden = true;
   renderSourceHealth();
   $('output-format').value = 'original';
   $('upgrade-epub3').checked = false;
@@ -480,8 +481,10 @@ async function readyAndNext() {
     await prepareBook($('output-format').value);
     markReady();
     if (activeEntry.stage !== 'ready') {
-      status('Kitap hazır değil. Onarmayı dene veya Bu kitabı atla ile devam et.', true);
-      $('output-report').scrollIntoView?.({block:'center'});
+      selectEditorView('health');
+      renderHealthTarget('output');
+      status('Kitap hazır değil. Bulguları incele veya Bu kitabı atla ile devam et.', true);
+      focusTarget = $('health-title');
       return;
     }
     const linkNotice = prepared.data.report.errors ? ' Kitapta kopuk bölüm bağlantısı var.' : '';
@@ -568,16 +571,16 @@ async function downloadQueue() {
 }
 
 function selectEditorView(view) {
-  if (!['books', 'edit', 'send'].includes(view) || (view !== 'books' && !file)) return;
+  if (!editorViews.includes(view) || (view !== 'books' && !file)) return;
   editorView = view;
   $('workspace').dataset.view = view;
-  for (const key of ['books', 'edit', 'send']) {
+  for (const key of editorViews) {
     $(key + '-pane').hidden = view !== key;
     $('tab-' + key).setAttribute('aria-selected', String(view === key));
     $('tab-' + key).tabIndex = view === key ? 0 : -1;
   }
   $('action-bar').hidden = view === 'books';
-  $('output-options').hidden = view === 'books';
+  $('output-options').hidden = view === 'books' || view === 'health';
   renderBookContext();
 }
 
@@ -656,13 +659,16 @@ function installQueue() {
     $('batch-stop').disabled = true;
     status('İşlem durduruluyor…');
   });
-  for (const view of ['books', 'edit', 'send']) $('tab-' + view).addEventListener('click', () => selectEditorView(view));
+  for (const view of editorViews) $('tab-' + view).addEventListener('click', () => {
+    selectEditorView(view);
+    if (view === 'health' && healthTarget === 'source' && !activeEntry?.sourceReport) checkWorkingBook();
+  });
   $('context-previous').addEventListener('click', () => navigateBook(-1));
   $('context-next').addEventListener('click', () => navigateBook(1));
   $('context-edit').addEventListener('click', () => selectEditorView('edit'));
   $('add-more-books').addEventListener('click', () => $('file').click());
   for (const target of ['reader', 'email', 'kindle']) $('mode-' + target).addEventListener('click', () => selectDeliveryTarget(target));
-  bindTabKeys(['tab-books', 'tab-edit', 'tab-send'], id => selectEditorView(id.slice(4)));
+  bindTabKeys(editorViews.map(view => 'tab-' + view), id => selectEditorView(id.slice(4)));
   bindTabKeys(['mode-reader', 'mode-email', 'mode-kindle'], id => selectDeliveryTarget(id.slice(5)));
   selectEditorView('books');
 }

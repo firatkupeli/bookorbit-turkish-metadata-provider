@@ -1,6 +1,6 @@
 services:
   turkish-metadata:
-    image: ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.14.0
+    image: ghcr.io/firatkupeli/bookorbit-turkish-metadata-provider:0.15.0
     restart: unless-stopped
     init: true
     read_only: true

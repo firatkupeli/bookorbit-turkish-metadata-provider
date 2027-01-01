@@ -88,6 +88,9 @@ async def preview_index():
     banner = banner.replace(
         "</p>", '<button id="demo-edition" type="button">Farklı ISBN / baskı örneği</button></p>'
     )
+    banner = banner.replace(
+        "</p>", '<button id="demo-typography" type="button">Tipografi örneği</button></p>'
+    )
     return HTMLResponse(
         html.replace("<main>", "<main>" + banner).replace(
             "</head>", '<script src="/preview/demo.js" defer></script></head>'
@@ -105,6 +108,11 @@ async def demo_script():
 
 @app.get("/preview/sample.epub", include_in_schema=False)
 async def demo_epub(kind: str = "exact"):
+    if kind == "typography":
+        from tests.test_epub_typography import BEFORE, EMPTY, PROTECTED, book_with_chapter
+
+        body = BEFORE + "<p>Pencereyi  açtı , sonra dışarı baktı.</p>" + PROTECTED + EMPTY
+        return Response(book_with_chapter(body), media_type="application/epub+zip")
     if kind == "repair":
         from tests.test_epub_repair import damaged_book
 

@@ -1,10 +1,20 @@
 # EPUB Sağlığı
 
-**Düzenle** sekmesinde **EPUB Sağlığı** altında hızlı denetimi, teknik puanı ve onarım bulgularını görebilirsin. Teknik puan, tamamlanan hızlı denetimde 100'den başlar. Hata başına 10, uyarı başına 3 puan düşer. Alt sınır sıfırdır. Kısmi denetimde hangi bulguların görüldüğü raporlanır ve puan beklemede kalır.
+Kitabı seçip **Sağlık** sekmesini aç. **Çalışma kopyası** hızlı denetim bulgularını, teknik puanı ve kapak ölçüsü gibi bilgileri gösterir. **Hazırlanan dosya → Çıktıyı hazırla ve denetle** seçili ayarlarla çıkacak kopyanın raporunu indirmeden açar.
 
-**Onarmayı dene** çalışma kopyasında doğrulanabilen XHTML ve bağlantı kusurlarını düzeltir. Bağlantının hedef dosyasında veya kimliğinde yalnız büyük ya da küçük harf farkı varsa ve hedef tekilse bağlantı güncellenir. Onarım öncesi ve sonrası hata, uyarı ve puan panelde karşılaştırılır. **Onarımı geri al** özgün dosyaya döner.
+Teknik puan, tamamlanan hızlı denetimde 100'den başlar. Hata başına 10, uyarı başına 3 puan düşer. Alt sınır sıfırdır. Kısmi denetimde hangi bulguların görüldüğü raporlanır ve puan beklemede kalır.
+
+**Onarmayı dene** çalışma kopyasında doğrulanabilen XHTML ve bağlantı kusurlarını düzeltir. Bağlantının hedef dosyasında veya kimliğinde yalnız büyük ya da küçük harf farkı varsa ve hedef tekilse bağlantı güncellenir. Onarım öncesi ve sonrası hata, uyarı ve puan panelde karşılaştırılır. **Onarımı geri al** onarımdan önceki çalışma kopyasına döner.
 
 Dipnotun eski kimliği bulunamıyorsa Künye hedef bölümdeki dönüş bağlantılarını inceler. Dönüş bağlantısı ilk bağlantının kimliğine gidiyorsa ve iki uç da tekil olarak doğrulanabiliyorsa kopuk bağlantıyı düzeltir. Aynı kimlik başka bölümlerde de geçse bile, aynı bölümdeki dönüş bağlantısı tekil hedefi doğrulayabilir. Belirsiz kalan bağlantılar sağlık raporunda görünür.
+
+## Türkçe tipografi
+
+**Sağlık → Çalışma kopyası → Türkçe tipografi** bölümünde **Tara ve önizle** düğmesine bas. Fazla boşluklar, noktalama çevresindeki boşluklar, düz çift tırnaklar ve art arda gelen boş paragraflar için önerileri karşılaştır. Seçtiğin paragrafları **Seçilenleri uygula** ile düzenleyebilirsin.
+
+Satır sonunda bölünmüş olabilecek sözcükler ve tek başına duran olası sayfa numaraları inceleme bulgusu olarak gösterilir. Tarama işaretsiz düz metin paragraflarına odaklanır. İşaretli şiir, mektup ve alıntı blokları ile biçimlendirme içeren paragraflar korunur. İşlem sunucuda yerel kurallarla çalışır.
+
+Uygulanan düzenlemeler önizlemeye ve indirilen dosyaya yansır. **Tipografiyi geri al** son tipografi adımını geri döndürür. Teknik onarım ve tipografi adımlarını uygulama sırasının tersinden geri alabilirsin.
 
 ## EPUBCheck’i çalıştır
 

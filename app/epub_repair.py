@@ -1,17 +1,21 @@
 """Opt-in repairs to XHTML syntax and internal link targets."""
 
-import copy
-import io
 import re
-import shutil
-import zipfile
 from html.entities import html5
 from urllib.parse import quote, urlsplit
 from xml.parsers.expat import XML_PARAM_ENTITY_PARSING_NEVER, ExpatError, ParserCreate
 
-from app.epub import MAX_BOOK_MIB, MAX_EXPANDED, MAX_UPLOAD, MAX_XML, OPF, EpubError, children
+from app.epub import MAX_BOOK_MIB, MAX_XML, OPF, EpubError, children
 from app.epub_check import PARSE_ERRORS, XML
-from app.epub_structure import XHTML, href_path, item_path, nodes, relative_href, xml_document
+from app.epub_structure import (
+    XHTML,
+    href_path,
+    item_path,
+    nodes,
+    relative_href,
+    rewrite_book_members,
+    xml_document,
+)
 
 TOKEN = re.compile(
     r"<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|"
@@ -341,25 +345,7 @@ def repair_book(book):
             "Desteklenen basit XML düzeltmesi veya tek hedefi doğrulanabilen "
             "kopuk bağlantı bulunamadı."
         )
-    expanded = sum(
-        len(replacements.get(info.filename, b""))
-        if info.filename in replacements
-        else info.file_size
-        for info in book.archive.infolist()
+    payload = rewrite_book_members(
+        book, replacements, f"Onarılan EPUB {MAX_BOOK_MIB} MiB sınırını aşıyor."
     )
-    if expanded > MAX_EXPANDED:
-        raise EpubError("Onarılan kitap boyut sınırını aşıyor.")
-    output = io.BytesIO()
-    with zipfile.ZipFile(output, "w") as archive:
-        archive.comment = book.archive.comment
-        for info in book.archive.infolist():
-            target = copy.copy(info)
-            if info.filename in replacements:
-                archive.writestr(target, replacements[info.filename])
-            else:
-                with book.archive.open(info) as source, archive.open(target, "w") as destination:
-                    shutil.copyfileobj(source, destination, length=65536)
-    payload = output.getvalue()
-    if len(payload) > MAX_UPLOAD:
-        raise EpubError(f"Onarılan EPUB {MAX_BOOK_MIB} MiB sınırını aşıyor.")
     return payload, len(replacements), edits

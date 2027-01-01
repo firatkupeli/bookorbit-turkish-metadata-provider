@@ -76,7 +76,10 @@ def main():
     original = make_epub(cover=False)
     headers = {"X-BookOrbit-Web": "1"}
     with httpx.Client(base_url=sys.argv[1], timeout=60) as client:
-        assert client.get("/").status_code == 200
+        page = client.get("/").raise_for_status().text
+        assert 'id="typography-title"' in page and 'id="reader-preview"' in page
+        assert 'class="preview-banner"' not in page and "0.15.0 ÖNİZLEME" not in page
+        assert client.get("/preview/sample.epub").status_code == 404
         assert client.get("/assets/app.js").status_code == 200
         read = client.post("/web/epub/read", files={"file": ("ci.epub", original)}, headers=headers)
         read.raise_for_status()

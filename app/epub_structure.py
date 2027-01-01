@@ -1,7 +1,11 @@
 """Conservative cover discovery and XML helpers shared by EPUB export operations."""
 
+import copy
+import io
 import posixpath
 import re
+import shutil
+import zipfile
 from urllib.parse import quote, unquote, urlsplit
 from xml.dom import Node
 from xml.etree.ElementTree import ParseError
@@ -10,7 +14,7 @@ from xml.parsers.expat import ExpatError
 from defusedxml.common import DefusedXmlException
 from defusedxml.minidom import parseString
 
-from app.epub import MAX_XML, OPF, EpubError, archive_path, children
+from app.epub import MAX_EXPANDED, MAX_UPLOAD, MAX_XML, OPF, EpubError, archive_path, children
 
 XHTML = "http://www.w3.org/1999/xhtml"
 EPUB = "http://www.idpf.org/2007/ops"
@@ -57,6 +61,32 @@ def manifest_items(book):
 
 def item_path(book, item):
     return archive_path(posixpath.dirname(book.opf_path), item.getAttribute("href"))
+
+
+def rewrite_book_members(book, replacements, size_error):
+    """Copy the EPUB while replacing only the supplied archive members."""
+    infos = book.archive.infolist()
+    expanded = sum(
+        len(replacements[info.filename]) if info.filename in replacements else info.file_size
+        for info in infos
+    )
+    if expanded > MAX_EXPANDED:
+        raise EpubError(size_error)
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as archive:
+        archive.comment = book.archive.comment
+        for info in infos:
+            target = copy.copy(info)
+            if info.filename in replacements:
+                archive.writestr(target, replacements[info.filename])
+            else:
+                with book.archive.open(info) as source, archive.open(target, "w") as destination:
+                    shutil.copyfileobj(source, destination, length=65536)
+            if output.tell() > MAX_UPLOAD:
+                raise EpubError(size_error)
+    if output.tell() > MAX_UPLOAD:
+        raise EpubError(size_error)
+    return output.getvalue()
 
 
 def cover_pages(book):

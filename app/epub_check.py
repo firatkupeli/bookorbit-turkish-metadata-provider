@@ -28,7 +28,16 @@ ISSUE_GROUPS = {
     "invalid_link": "links",
     "broken_link": "links",
     "broken_anchor": "links",
+    "duplicate_cover": "cover",
+    "cover_missing": "cover",
+    "cover_unchecked": "cover",
     "check_limit": "archive",
+}
+FONT_MEDIA = {
+    "application/font-woff",
+    "application/vnd.ms-opentype",
+    "application/x-font-opentype",
+    "application/x-font-ttf",
 }
 
 
@@ -44,10 +53,14 @@ def technical_quality(counts, complete):
 def inspect_book(book):
     issues = []
     counts = {"error": 0, "warning": 0}
+    groups = {}
     complete = True
 
-    def issue(severity, code, message, path="", **location):
+    def issue(severity, code, message, path="", *, group=None, **location):
+        group = group or ISSUE_GROUPS.get(code, "resources")
         counts[severity] += 1
+        totals = groups.setdefault(group, {"errors": 0, "warnings": 0})
+        totals["errors" if severity == "error" else "warnings"] += 1
         if len(issues) < 100:
             issues.append(
                 {
@@ -55,7 +68,7 @@ def inspect_book(book):
                     "code": code,
                     "message": message,
                     "file": path,
-                    "group": ISSUE_GROUPS.get(code, "resources"),
+                    "group": group,
                     **location,
                 }
             )
@@ -69,11 +82,15 @@ def inspect_book(book):
 
     items = children(book.manifest, OPF, "item")
     by_id, listed = {}, {}
+    fonts = 0
     for item in items:
         identifier = item.getAttribute("id")
         if not identifier or identifier in by_id:
             issue("error", "manifest_id", "Kaynak kimliği eksik veya yineleniyor.", book.opf_path)
         by_id[identifier] = item
+        media = item.getAttribute("media-type")
+        font = media.startswith("font/") or media in FONT_MEDIA
+        fonts += font
         try:
             target = href_path(book.opf_path, item.getAttribute("href"))
             if target is None:
@@ -83,7 +100,11 @@ def inspect_book(book):
             listed[path] = item
             if path not in book.entries:
                 issue(
-                    "error", "missing_resource", "Kitapta kayıtlı bir kaynak dosyası eksik.", path
+                    "error",
+                    "missing_resource",
+                    "Kitapta kayıtlı bir kaynak dosyası eksik.",
+                    path,
+                    group="fonts" if font else None,
                 )
         except PARSE_ERRORS:
             issue("error", "resource_path", "Kaynak dosyalarından birinin bağlantısı geçersiz.")
@@ -109,6 +130,11 @@ def inspect_book(book):
     if book.primary is None:
         issue("warning", "missing_identity", "Kitabın ana kimliği tanımlanmamış.")
     nav_items = [item for item in items if "nav" in item.getAttribute("properties").split()]
+    nav_paths = {
+        path
+        for path, item in listed.items()
+        if item in nav_items or item.getAttribute("media-type") == "application/x-dtbncx+xml"
+    }
     if book.version.startswith("3.") and len(nav_items) != 1:
         issue("error", "navigation", "EPUB 3 kitabında tek bir içindekiler belgesi gerekiyor.")
     if book.version.startswith("2.") and not any(
@@ -149,7 +175,13 @@ def inspect_book(book):
                 return
             references.append((source, target[0], target[1], resource))
         except PARSE_ERRORS:
-            issue("error", "invalid_link", "Dosyada geçersiz bir kitap içi bağlantı var.", source)
+            issue(
+                "error",
+                "invalid_link",
+                "Dosyada geçersiz bir kitap içi bağlantı var.",
+                source,
+                group="navigation" if source in nav_paths else None,
+            )
 
     for path, item in listed.items():
         if path not in book.entries:
@@ -237,7 +269,14 @@ def inspect_book(book):
             elif isinstance(error, DefusedXmlException):
                 message += " Desteklenmeyen DTD veya entity tanımı var."
             location = {"line": position[0], "column": position[1] + 1} if position else {}
-            issue("error", "invalid_xml", message, path, **location)
+            issue(
+                "error",
+                "invalid_xml",
+                message,
+                path,
+                group="navigation" if path in nav_paths else None,
+                **location,
+            )
         finally:
             if document is not None:
                 document.unlink()
@@ -249,20 +288,24 @@ def inspect_book(book):
             "Kitap büyük veya karmaşık olduğu için denetim kısmen tamamlandı.",
         )
     reported = set()
+    internal_links = 0
     for source, target, fragment, resource in references:
         key = (source, target, fragment)
         if key in reported:
             continue
         reported.add(key)
+        internal_links += not resource
+        group = "navigation" if source in nav_paths and not resource else None
         if target not in book.entries:
             code = "missing_image" if resource else "broken_link"
-            issue("error", code, f"Bağlantının hedef dosyası eksik: {target}", source)
+            issue("error", code, f"Bağlantının hedef dosyası eksik: {target}", source, group=group)
         elif target not in listed:
             issue(
                 "warning",
                 "unlisted_resource",
                 f"Dosya kitap içinde var, kaynak listesine eklenmemiş: {target}",
                 source,
+                group=group,
             )
         elif fragment and target in anchors and fragment not in anchors[target]:
             issue(
@@ -270,12 +313,14 @@ def inspect_book(book):
                 "broken_anchor",
                 f"Bölüm içi bağlantı hedefi bulunamadı: {target}#{fragment}",
                 source,
+                group=group,
             )
     return {
         "errors": counts["error"],
         "warnings": counts["warning"],
         "complete": complete,
         "quality": technical_quality(counts, complete),
+        "groups": groups,
         "issues": issues,
         "issues_truncated": sum(counts.values()) > len(issues),
         "stats": {
@@ -283,6 +328,8 @@ def inspect_book(book):
             "reading_order": len(spine_refs),
             "images": sum(item.getAttribute("media-type").startswith("image/") for item in items),
             "checked_documents": checked,
+            "fonts": fonts,
+            "internal_links": internal_links,
         },
         "scope": (
             "Arşiv, bölüm sırası, içindekiler, kaynaklar ve kitap içi bağlantılar denetlendi. "

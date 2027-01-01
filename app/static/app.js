@@ -52,9 +52,9 @@ function imageLabel(info){return info?`${info.width} × ${info.height} px · ${i
 function chosenCover(){return coverCandidate==='manual'?{url:manualUrl,info:manualInfo,hash:manualHash,ready:Boolean(manualCover)}:{url:coverUrl,info:coverInfo,hash:coverHash,ready:Boolean(coverId)};}
 function coverChanged(){return coverUsed&&chosenCover().ready&&(!current?.cover_sha256||current.cover_sha256!==chosenCover().hash);}
 function exportOptions(){return {metadata:metadata(),preserve_published_date:!choices.published_date.use,preserve_tags:!choices.tags.use,cover_provider_id:coverUsed&&coverCandidate==='source'&&!restoredSourceCover?coverId:null,expected_cover_sha256:coverUsed?chosenCover().hash:null,upgrade_epub3:$('upgrade-epub3').checked};}
-function workingFile(){return activeEntry?.repairFile||file;}
-function fingerprint(){return JSON.stringify({book:activeEntry?.id,repaired:Boolean(activeEntry?.repairFile),options:exportOptions(),format:$('output-format').value});}
-function invalidate(){if(activeEntry){activeEntry.stage='review';activeEntry.message='Düzenlendi · Hazırla';activeEntry.skipped=false;}prepared=null;mailRequest=null;clearCodeJob('Kitap veya seçimler değişti. Bu dosya için yeni kod al.');$('output-report').hidden=true;renderState();}
+function workingFile(){return activeEntry?.contentEdits?.at(-1)?.blob||activeEntry?.repairFile||file;}
+function fingerprint(){return JSON.stringify({book:activeEntry?.id,edits:activeEntry?.contentEdits?.length||0,repaired:Boolean(activeEntry?.repairFile),options:exportOptions(),format:$('output-format').value});}
+function invalidate(){if(activeEntry){activeEntry.stage='review';activeEntry.message='Düzenlendi · Hazırla';activeEntry.skipped=false;}prepared=null;mailRequest=null;clearCodeJob('Kitap veya seçimler değişti. Bu dosya için yeni kod al.');renderState();}
 
 async function api(path,options={}){
   const headers=new Headers(options.headers||{});headers.set('X-BookOrbit-Web','1');
@@ -367,7 +367,7 @@ function updateFormat(){
   $('format-help').textContent=$('output-format').value==='kepub'?'Kobo KEPUB bu tarayıcıda hazırlanır. Mevcut KEPUB yeniden dönüştürülmez.':'EPUB veya mevcut KEPUB yapısı korunur.';
   $('upgrade-help').textContent=current?.epub_version.startsWith('3.')?'Bu kitap zaten EPUB 3.':$('upgrade-epub3').checked?'İçindekiler EPUB 3’e aktarılır; dosya indirilmeden kontrol edilir.':'İsteğe bağlı · Bölüm sırası ve kitap içeriği korunur.';renderState();
 }
-const reportGroups={archive:'Arşiv',structure:'Kitap yapısı',metadata:'Metaveri',navigation:'İçindekiler',links:'Bağlantılar',resources:'Görseller ve kaynaklar'};
+const reportGroups={archive:'Arşiv',structure:'Kitap yapısı',metadata:'Metaveri',cover:'Kapak',navigation:'İçindekiler',links:'Bağlantılar',resources:'Görseller ve kaynaklar',fonts:'Gömülü yazı tipleri'};
 const severityLabels={fatal:'Kritik hata',error:'Hata',warning:'Uyarı',usage:'Kullanım',info:'Bilgi'};
 function reportIssues(issues,label,open,grouped=false){
   const details=node('details'),summary=node('summary',label);
@@ -395,24 +395,6 @@ function reportIssues(issues,label,open,grouped=false){
   }
   return details;
 }
-function renderReport(target,report){
-  target.replaceChildren();target.append(node('p',report.errors?`${report.errors} hata · ${report.warnings} uyarı`:report.warnings?`${report.warnings} uyarı`:'Denetlenen alanlarda sorun bulunmadı','report-badge '+(report.errors?'has-errors':report.warnings?'has-warnings':'is-clear')));
-  const quality=report.quality;
-  if(quality){
-    const scored=Number.isInteger(quality.score);
-    const score=node('div',undefined,'quality-score');
-    score.append(
-      node('strong',scored?'Teknik puan '+quality.score+'/100':'Teknik puan · Denetim kısmi'),
-      node('span',scored?'Hatalar −'+quality.error_deduction+' · Uyarılar −'+quality.warning_deduction:
-        'Kısmi denetimde puan hesaplanmaz.','hint')
-    );
-    target.append(score);
-  }
-  const stats=report.stats;target.append(node('p',`${stats.files} dosya · ${stats.reading_order} okuma öğesi · ${stats.images} görsel · ${stats.checked_documents} belge denetlendi`,'report-stats'));
-  if(report.issues.length)target.append(reportIssues(report.issues,'Bulguları göster',report.errors>0,true));
-  if(report.issues_truncated)target.append(node('p','İlk 100 bulgu gösteriliyor.','hint'));target.append(node('p',report.scope,'report-scope'));
-}
-
 function downloadBlob(blob,name){
   const url=URL.createObjectURL(blob),link=node('a');
   link.href=url;
@@ -427,10 +409,9 @@ function downloadPrepared(){
   downloadBlob(prepared.blob,prepared.name);
 }
 function showPreparedReport(){
-  renderReport($('output-report'),prepared.data.report);
-  $('output-report').prepend(node('h3','Hazırlanan dosyanın kontrolü'));
-  $('output-report').hidden=false;
+  renderReport($('output-report'),prepared.data.report,prepared.data);
   renderEpubCheck($('epubcheck-output'),prepared.epubcheck,'Hazırlanan dosya');
+  renderHealthTarget();
 }
 async function prepareBook(outputFormat){
   if(!file)throw new Error('Önce bir EPUB veya KEPUB seç.');
@@ -452,7 +433,7 @@ async function prepareBook(outputFormat){
 }
 async function exportBook(event){
   event.preventDefault();await action('Seçtiğin bilgiler uygulanıyor…',async()=>{
-    await prepareBook($('output-format').value);markReady();downloadPrepared();const report=prepared.data.report;status(report.errors||report.warnings?'Kitabın indirildi. Dosya kontrolündeki bulguları sağ panelde inceleyebilirsin.':'Seçimlerin uygulandı ve kitabın indirildi. Orijinal dosyan korunuyor.',false,true);
+    await prepareBook($('output-format').value);markReady();downloadPrepared();const report=prepared.data.report;status(report.errors||report.warnings?'Kitabın indirildi. Bulgular Sağlık → Hazırlanan dosya altında.':'Seçimlerin uygulandı ve kitabın indirildi. Orijinal dosyan korunuyor.',false,true);
   });
 }
 async function loadDelivery(){
@@ -579,6 +560,7 @@ $('refresh-delivery').addEventListener('click',loadDelivery);
 buildRows();
 installQueue();
 installRepair();
+installTypography();
 const workStartup=installWork();
 $('dismiss-notice').addEventListener('click',closeNotice);
 bindDrop('dropzone','file',addBooks,true);bindDrop('manual-cover-dropzone','manual-cover-input',loadManualCover);

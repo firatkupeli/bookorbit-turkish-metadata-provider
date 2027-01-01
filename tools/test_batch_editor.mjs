@@ -90,6 +90,10 @@ run("selectEditorView('send');codeJob={id:'retained',expires:Date.now()+10000};s
 assert.equal(run("$('books-pane').hidden"), true);
 assert.equal(run("$('edit-pane').hidden"), false);
 assert.equal(run("$('send-pane').hidden"), true);
+run("selectEditorView('health')");
+assert.equal(run("$('health-pane').hidden"), false);
+assert.equal(run("$('edit-pane').hidden"), true);
+assert.equal(run("$('output-options').hidden"), true);
 assert.equal(run('codeJob.id'), 'retained');
 assert.equal(run('metadata().title'), 'Birinci kitaba özel');
 assert.equal(run("$('book-title').textContent"), 'Birinci kitaba özel');
@@ -104,7 +108,7 @@ run("selectEditorView('books')");
 assert.equal(run("$('action-bar').hidden"), true);
 run("selectEditorView('edit')");
 assert.equal(run("$('action-bar').hidden"), false);
-console.log('Three panels, selected-book context and next/previous navigation passed.');
+console.log('Four panels, selected-book context and next/previous navigation passed.');
 
 run(`
 coverUsed=false;coverId='kitapsec:9786255539007';
